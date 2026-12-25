@@ -23,7 +23,7 @@ jobs:
       ANDROID_API: "29"
       ANDROID_ABI: arm64-v8a
       QT_VERSION: "6.9.3"
-      QT_DIR: ${{ github.workspace }}/.qt
+      QT_ROOT: ${{ github.workspace }}/.qt
       WORK: ${{ github.workspace }}/.android-deps-work
       OBS_PROXY: direct
 
@@ -77,10 +77,11 @@ jobs:
           aqt list-qt linux desktop --modules "$QT_VERSION" linux_gcc_64
           aqt list-qt all_os android --modules "$QT_VERSION" android_arm64_v8a
           aqt install-qt linux desktop "$QT_VERSION" linux_gcc_64 \
-            --outputdir "$QT_DIR"
+            --outputdir "$QT_ROOT"
           aqt install-qt all_os android "$QT_VERSION" android_arm64_v8a \
-            --outputdir "$QT_DIR"
-          echo "QT_HOST_PATH=$QT_DIR/$QT_VERSION/gcc_64" >> "$GITHUB_ENV"
+            --outputdir "$QT_ROOT"
+          echo "QT_DIR=$QT_ROOT/$QT_VERSION" >> "$GITHUB_ENV"
+          echo "QT_HOST_PATH=$QT_ROOT/$QT_VERSION/gcc_64" >> "$GITHUB_ENV"
 
       - name: Cache Android dependencies
         uses: actions/cache@v4
@@ -98,8 +99,6 @@ jobs:
         run: NDK="$NDK_ROOT" bash deps-android/build.sh arm64-v8a
 
       - name: Build, sign, and verify APK
-        env:
-          QT_HOST_PATH: ${{ github.workspace }}/.qt/6.9.3/gcc_64
         run: bash scripts/build-frontend-apk-wsl.sh
 
       - name: Upload APK

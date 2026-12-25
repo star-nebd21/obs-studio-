@@ -222,11 +222,7 @@ void OBSQTDisplay::CreateDisplay()
 	 * createDisplayFromExistingSurface()view    attach */
 	const QRect r = AndroidScreenRectPx(this);
 
-	/*  attachJava  SurfaceView/
-	 * preview attach
-	 * B-7 ****/Multiview  OBSQTDisplay parent=nullptr
-	 *    Android
-	 *  preview  00:50  */
+	/* Wait until the Android surface is available before accessing it. */
 	if (androidSuspended)
 		return;
 

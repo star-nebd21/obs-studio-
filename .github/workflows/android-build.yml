@@ -23,8 +23,8 @@ jobs:
       ANDROID_API: "29"
       ANDROID_ABI: arm64-v8a
       QT_VERSION: "6.9.3"
-      QT_DIR: ${{ runner.temp }}/Qt
-      WORK: ${{ runner.temp }}/android-deps-work
+      QT_DIR: ${{ github.workspace }}/.qt
+      WORK: ${{ github.workspace }}/.android-deps-work
       OBS_PROXY: direct
 
     steps:
@@ -84,7 +84,7 @@ jobs:
           path: |
             deps-android/src
             deps-android/prebuilt/arm64-v8a
-            ${{ runner.temp }}/android-deps-work
+            ${{ github.workspace }}/.android-deps-work
           key: ${{ runner.os }}-android-deps-30.0.16138531-${{ hashFiles('deps-android/versions.sh', 'deps-android/defs.sh') }}
 
       - name: Download Android dependency sources
@@ -95,7 +95,7 @@ jobs:
 
       - name: Build, sign, and verify APK
         env:
-          QT_HOST_PATH: ${{ runner.temp }}/Qt/6.9.3/gcc_64
+          QT_HOST_PATH: ${{ github.workspace }}/.qt/6.9.3/gcc_64
         run: bash scripts/build-frontend-apk-wsl.sh
 
       - name: Upload APK

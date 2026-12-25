@@ -154,32 +154,7 @@ struct camera2_source {
 	int32_t cap_w_pref, cap_h_pref;
 	int32_t fps_lo_pref, fps_hi_pref;
 
-	/* /****
-	 *  - updateUI  obs_source_update   defer_update_count++
-	 *    obs-source.c:1112-1113 camera2_update
-	 *    obs_source_deferred_update:1093-1101 obs_source_video_tick
-	 *    :1410-1411 ****"update  UI"
-	 *    "English text""English text"
-	 *  - activate/deactivate obs_source_video_tick  activate_refs ****
-	 *    obs-source.c:1440-1461 "call activate/deactivate if the reference changed"
-	 *      MAIN_VIEW/AUX_VIEW  view
-	 *  - video_tickf :1463
-	 *  - destroy**** UI
-	 *  "/ destroy"
-	 *    update  activate
-	 *   "session"
-	 *  f "English text"
-	 * close_capture ACameraDevice_close
-	 * 2000 ms **f  133 ms**b106
-	 * 14.789 "English text"  14.922 "update"  14.930
-	 * deactivateupdate e f
-	 * 133 ms =  30 fps  4
-	 *  ** win-dshow ** + "+"
-	 *    133 ms
-	 *    ms  2000 ms
-	 *   "owns" dshow
-	 *  pthread_mutex "os_mutex"  util/  grep
-	 *  C  pthread_mutex + threading.h:45  pthread_mutex_init_value */
+	/* Serializes camera open and close operations. */
 	pthread_mutex_t mtx;
 
 	struct camera2_stream s;
@@ -778,14 +753,7 @@ static void push_frame(struct camera2_source *c, AImage *image)
 		out.linesize[1] = (uint32_t) u_row;
 		out.linesize[2] = (uint32_t) v_row;
 	} else if (u_px == 2) {
-		/*  UV  half_cw   2  = cw
-		 *  **U **uv_base + (half_ch-1)*u_row + 2*(half_cw-1)
-		 *  V  u_lenHA2Q0SW11920x1080U
-		 * dataLength = */2 - 1 = 1036799"U" 1
-		 *  V  NdkImage.h
-		 * U/V  row/pixel stridepixelStride=2
-		 *  1 "English text"
-		 *  0  2  */
+		/* For pixel-stride-2 input, emit interleaved UV as NV12. */
 		const int32_t uv_base = 2 * (l / 2) + (t / 2) * u_row;
 		if (uv_base + (half_ch - 1) * u_row + 2 * (half_cw - 1) >= u_len) {
 			drop_frame(c, "UV", uv_base, u_len);

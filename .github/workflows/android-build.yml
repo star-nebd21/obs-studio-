@@ -74,10 +74,10 @@ jobs:
 
       - name: Install Qt for Android and host tools
         run: |
-          aqt install-qt linux android "$QT_VERSION" android_arm64_v8a \
-            --outputdir "$QT_DIR" --modules qtsvg
           aqt install-qt linux desktop "$QT_VERSION" gcc_64 \
             --outputdir "$QT_DIR" --modules qtsvg
+          aqt install-qt linux android "$QT_VERSION" android_arm64_v8a \
+            --outputdir "$QT_DIR"
           echo "QT_HOST_PATH=$QT_DIR/$QT_VERSION/gcc_64" >> "$GITHUB_ENV"
 
       - name: Cache Android dependencies

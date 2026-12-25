@@ -1,7 +1,7 @@
 # OBS CMake Android compiler configuration module
 #
-# NDK r30 的编译器是 clang（CMAKE_<LANG>_COMPILER_ID = Clang），
-# 通用告警集直接复用 cmake/common/compiler_common.cmake 里的 clang 选项。
+# NDK r30  clangCMAKE_<LANG>_COMPILER_ID = Clang
+# cmake/common/compiler_common.cmake  clang
 
 include_guard(GLOBAL)
 
@@ -14,11 +14,11 @@ add_compile_options(
   -Wno-error=unused-command-line-argument
 )
 
-# 所有产物都要进 APK 的 lib/<abi>/，位置无关代码是硬性要求
+# APK  lib/<abi>/
 set(CMAKE_POSITION_INDEPENDENT_CODE TRUE)
 
-# 与 Linux 分支的差异：
-#   * 不加 -fopenmp-simd / SIMDE_ENABLE_OPENMP —— NDK 的 libc++ 不保证带 libomp，
-#     SIMDe 在 NEON 路径上本就不需要 OpenMP SIMD。
-#   * 不区分 GNU 分支 —— NDK 只提供 clang。
+# Linux
+# *  -fopenmp-simd / SIMDE_ENABLE_OPENMP  NDK  libc++  libomp
+# SIMDe  NEON  OpenMP SIMD
+# *  GNU   NDK  clang
 add_compile_definitions($<$<CONFIG:DEBUG>:DEBUG> $<$<CONFIG:DEBUG>:_DEBUG>)

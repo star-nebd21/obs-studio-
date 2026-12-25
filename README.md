@@ -1,6 +1,6 @@
 # OBS Studio for Android
 
-**English** | [简体中文](README_CN.md)
+**English**
 
 A working branch porting [OBS Studio](https://github.com/obsproject/obs-studio) to Android. The current baseline is upstream **32.2.1** (commit `57bfcf10a`), on top of which this repo provides: the `libobs` Android platform layer, a GLES/EGL rendering backend, Android adaptation of the Qt frontend, four `android-*` capture plugins, USB host capture sources (PTP for Nikon Z bodies, UVC for webcams/HDMI capture cards), and the Java host on the APK side.
 
@@ -41,7 +41,7 @@ Both ride the frontend's USB host bus (the Java side opens the device and hands 
 
 ### UVC camera (Android USB)
 
-- Source id `android_video_input`, listed as "UVC 摄像头（Android USB）". **Rewritten from scratch as self-implemented UVC-over-libusb** — libuvc's init is denied by SELinux on Android. Device enumeration, permission, detaching the kernel `uvcvideo` driver, format negotiation, an asynchronous bulk-read pipeline, and error self-healing are all handled in-house.
+- Source id `android_video_input`, listed as "UVC （Android USB）". **Rewritten from scratch as self-implemented UVC-over-libusb** — libuvc's init is denied by SELinux on Android. Device enumeration, permission, detaching the kernel `uvcvideo` driver, format negotiation, an asynchronous bulk-read pipeline, and error self-healing are all handled in-house.
 - Verified: **UGREEN 95348 HDMI capture card (2b89:5348), YUYV 1280×720@60 stable** (~56 fps measured) — works with a camera's HDMI output.
 - Quirks & self-healing: a quirks table (2b89:5348's MJPEG/NV12 outputs are a full black field — a firmware defect, also reproducible on Windows — so YUYV is preferred automatically); any card outputting black frames for 3 s is auto-downgraded to YUYV; a freeze watchdog renegotiates a stalled stream; unplug/replug recovers by itself.
 - Resolution: the ceiling depends on both the device and the host — YUYV 1080p60 needs a sustained **250 MB/s** (trivial for PCs, but phones/tablets generally can't keep up and the stream freezes). **For 1080p and above, prefer a capture card with a healthy MJPEG path** (MJPEG 1080p60 is only ~10–20 MB/s, mobile-friendly). The source accepts up to the device-reported 4K.

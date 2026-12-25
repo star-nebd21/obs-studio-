@@ -9,7 +9,7 @@
 #include <QScrollBar>
 
 #ifdef __ANDROID__
-#include <widgets/OBSAndroidPath.hpp> // 3-4：openUrl(本地路径) 的 Android 替代
+#include <widgets/OBSAndroidPath.hpp> // 3-4openUrl()  Android
 #endif
 
 #include "moc_OBSLogViewer.cpp"
@@ -130,7 +130,7 @@ void OBSLogViewer::on_openButton_clicked()
 	path += log;
 
 #ifdef __ANDROID__
-	obsAndroidShowLocalPath(this, "打开日志文件", QT_UTF8(path.c_str()));
+	obsAndroidShowLocalPath(this, "English text", QT_UTF8(path.c_str()));
 #else
 	QDesktopServices::openUrl(QUrl::fromLocalFile(QT_UTF8(path.c_str())));
 #endif

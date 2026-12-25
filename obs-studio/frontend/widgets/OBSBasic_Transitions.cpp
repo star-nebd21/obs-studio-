@@ -18,7 +18,7 @@
 #include "OBSBasic.hpp"
 
 #ifdef __ANDROID__
-#include "OBSAndroidDisplay.hpp" // P-1 默认转场建成探针（logcat tag OBS-display）
+#include "OBSAndroidDisplay.hpp" // P-1 logcat tag OBS-display
 #endif
 
 #include <algorithm>
@@ -97,7 +97,7 @@ void OBSBasic::InitDefaultTransitions()
 	}
 
 	UpdateCurrentTransition(transitionUuids.back(), true);
-	obsAndroidDisplayLog("P-1 默认转场建成 %d 个（fade=%d cut=%d）", int(transitionUuids.size()),
+	obsAndroidDisplayLog("P-1  %d fade=%d cut=%d", int(transitionUuids.size()),
 			     fadeTransition ? 1 : 0, cutTransition ? 1 : 0);
 }
 
@@ -180,8 +180,8 @@ void OBSBasic::CreateDefaultQuickTransitions()
 	quickTransitions.emplace_back(fadeTransition, 300, quickTransitionIdCounter++);
 	quickTransitions.emplace_back(fadeTransition, 300, quickTransitionIdCounter++, true);
 #ifdef __ANDROID__
-	/* P-3 回退判据：Android 曾因"obs-transitions 没进包"整段跳过，恢复后这里恒为 3 条。 */
-	obsAndroidDisplayLog("P-3 默认快捷转场 %d 条", int(quickTransitions.size()));
+	/* P-3 Android "obs-transitions" 3  */
+	obsAndroidDisplayLog("P-3  %d", int(quickTransitions.size()));
 #endif
 }
 
@@ -1493,12 +1493,12 @@ void OBSBasic::LoadTransitions(obs_data_array_t *transitionsData, obs_load_sourc
 		}
 	}
 
-	/* transitionUuids 可能为空：Android 上 obs-transitions 要到阶段 4 才进包，默认转场
-	   从未建立（见 InitDefaultTransitions 的同源裁剪），此时一份先前存过盘的场次集合
-	   重新载入会走到这里，而 .back() 对空 vector 是 UB —— 实测崩在 UpdateCurrentTransition
-	   里 transitions.find(脏字符串)（SIGSEGV，qtMainLoopThrea，backtrace LoadTransitions→
-	   UpdateCurrentTransition）。桌面端永远有 cut/fade 兜底不会为空，这个守卫对它是 no-op。
-	   阶段 4 打包 obs-transitions 后可连同各处裁剪一起复核。 */
+	/* transitionUuids Android  obs-transitions  4
+	   （ InitDefaultTransitions ），
+	   ， .back()  vector  UB ——  UpdateCurrentTransition
+	    transitions.find()（SIGSEGV，qtMainLoopThrea，backtrace LoadTransitions→
+	   UpdateCurrentTransition） cut/fade ， no-op
+	    4  obs-transitions  */
 	if (!transitionUuids.empty()) {
 		UpdateCurrentTransition(transitionUuids.back(), true);
 	}

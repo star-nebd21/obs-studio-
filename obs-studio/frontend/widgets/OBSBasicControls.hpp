@@ -54,8 +54,8 @@ public:
 	inline ~OBSBasicControls() {}
 
 #ifdef __ANDROID__
-	/* P-17-e：主界面那颗"前后置"按钮。父对象就是本控件（跟着 controlsDock 一起没），
-	 * 指针只给 OBSBasic 用来切显隐 —— 当前用哪颗镜头的真相在源的设置里，不在这里。 */
+	/* P-17-e"English text" controlsDock
+	 *  OBSBasic    */
 	QPushButton *androidFlipCameraButton = nullptr;
 #endif
 

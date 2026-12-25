@@ -35,7 +35,7 @@
 #include "obs-properties.h"
 #include "obs-interaction.h"
 #ifdef __ANDROID__
-/* 无 root 的 USB 通路：App 注册回调、采集插件通过 libobs 取 fd（见 obs-android.h） */
+/*  root  USB App  libobs  fd obs-android.h */
 #include "obs-android.h"
 #endif
 
@@ -2379,7 +2379,7 @@ EXPORT enum video_format obs_encoder_get_preferred_video_format(const obs_encode
 /**
  * Sets the preferred colorspace for an encoder, e.g., to simultaneous SDR and
  * HDR output.
- * 
+ *
  * Only supported when GPU scaling is enabled.
  */
 EXPORT void obs_encoder_set_preferred_color_space(obs_encoder_t *encoder, enum video_colorspace colorspace);
@@ -2387,7 +2387,7 @@ EXPORT enum video_colorspace obs_encoder_get_preferred_color_space(const obs_enc
 
 /**
  * Sets the preferred range for an encoder.
- * 
+ *
  * Only supported when GPU scaling is enabled.
  */
 EXPORT void obs_encoder_set_preferred_range(obs_encoder_t *encoder, enum video_range_type range);

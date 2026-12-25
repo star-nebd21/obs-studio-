@@ -4,10 +4,10 @@
 #include <util/platform.h>
 #include <obs-module.h>
 
-/* 移植期工装：为什么壳程序不能自己 start 编码器、以及为什么不用上游 null-output.c，
- * 理由记在 plan.md 的里程碑 M3 小节 —— obs_encoder_start() 只声明在 obs-internal.h，
- * 实测不在 libobs 的 .dynsym 里；null-output.c 的 flags 是 OBS_OUTPUT_AV，
- * 而 OBS_OUTPUT_AV == VIDEO|AUDIO，can_begin_data_capture() 会强制要求音频编码器。 */
+/*  start  null-output.c
+ *  plan.md  M3   obs_encoder_start()  obs-internal.h
+ *  libobs  .dynsym null-output.c  flags  OBS_OUTPUT_AV
+ *  OBS_OUTPUT_AV == VIDEO|AUDIOcan_begin_data_capture()  */
 
 struct encode_sink {
 	obs_output_t *output;
@@ -36,9 +36,9 @@ static void *encode_sink_create(obs_data_t *settings, obs_output_t *output)
 	if (path && path[0]) {
 		sink->fp = os_fopen(path, "wb");
 		if (!sink->fp)
-			blog(LOG_ERROR, "encode-sink: 无法创建码流文件 %s", path);
+			blog(LOG_ERROR, "encode-sink:  %s", path);
 		else
-			blog(LOG_INFO, "encode-sink: 码流写到 %s", path);
+			blog(LOG_INFO, "encode-sink:  %s", path);
 	}
 
 	return sink;
@@ -109,8 +109,8 @@ static void encode_sink_packet(void *data, struct encoder_packet *packet)
 
 	if (sink->packets == 1 || sink->packets % 30 == 0)
 		blog(LOG_INFO,
-		     "encode-sink: packet #%u (%s, %zu 字节, pts=%lld) 累计 %llu 字节 / %u 个关键帧", sink->packets,
-		     packet->keyframe ? "IDR" : "非关键帧", packet->size, (long long) packet->pts,
+		     "encode-sink: packet #%u (%s, %zu , pts=%lld)  %llu  / %u", sink->packets,
+		     packet->keyframe ? "IDR" : "English text", packet->size, (long long) packet->pts,
 		     (unsigned long long) sink->bytes, sink->keyframes);
 }
 
@@ -130,6 +130,6 @@ OBS_DECLARE_MODULE()
 bool obs_module_load(void)
 {
 	obs_register_output(&encode_sink_info);
-	blog(LOG_INFO, "encode-sink: 已注册输出类型 'encode_sink'");
+	blog(LOG_INFO, "encode-sink:  'encode_sink'");
 	return true;
 }

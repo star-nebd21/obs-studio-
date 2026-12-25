@@ -28,13 +28,13 @@
 #include <sys/sysinfo.h>
 #include <inttypes.h>
 
-/* Android 上没有 FHS 目录：APK 里的 assets 由 Java 层解包到应用私有目录后，
- * 必须在 obs_startup() 之前把该目录通过 OBS_ROOT_PATH 环境变量交给 libobs
- * （JNI 桥里 setenv() 即可）。约定布局：
+/* Android  FHS APK  assets  Java
+ *  obs_startup()  OBS_ROOT_PATH  libobs
+ * JNI  setenv()
  *
- *   $OBS_ROOT_PATH/lib/<abi>/            插件 .so（同时也是系统 linker 搜索路径）
- *   $OBS_ROOT_PATH/share/obs/obs-plugins/%module%/   插件资源
- *   $OBS_ROOT_PATH/share/libobs/         libobs 自带资源（effect、region.ini …）
+ *   $OBS_ROOT_PATH/lib/<abi>/             .so linker
+ *   $OBS_ROOT_PATH/share/obs/obs-plugins/%module%/
+ *   $OBS_ROOT_PATH/share/libobs/         libobs effectregion.ini
  */
 
 #define ROOT_PATH_ENV "OBS_ROOT_PATH"
@@ -136,8 +136,8 @@ static void log_android_version(void)
 
 static void log_abi_info(void)
 {
-	/* 运行时的 ro.product.cpu.abi 可被模拟器改写（MuMu 上 arm64 包会报告 arm），
-	 * 因此 ABI 只能取编译期宏。 */
+	/*  ro.product.cpu.abi MuMu  arm64  arm
+	 *  ABI  */
 #if defined(__aarch64__)
 	const char *abi = "arm64-v8a";
 #elif defined(__arm__)
@@ -170,8 +170,8 @@ void log_system_info(void)
 	log_kernel_version();
 }
 
-/* Android 没有桌面级的全局热键基础设施：快捷键只能在前台由 Java 层派发。
- * 这里提供空实现，让 obs_hotkey 的通用逻辑（保存/加载/上报）继续可用。 */
+/* Android  Java
+ *  obs_hotkey // */
 bool obs_hotkeys_platform_init(struct obs_core_hotkeys *hotkeys)
 {
 	UNUSED_PARAMETER(hotkeys);
@@ -246,20 +246,20 @@ void obs_key_combination_to_str(obs_key_combination_t combination, struct dstr *
 }
 
 /* ------------------------------------------------------------------------- */
-/* Android 无 root 的 USB 总线（见 obs-android.h 的说明）                      */
+/* Android  root  USB  obs-android.h                       */
 /* ------------------------------------------------------------------------- */
 
-/* 注册只发生在 App 启动（obs_startup 之前/之后立刻）和退出时，读发生在视频线程与 UI
- * 线程。这里就是一个对齐指针的写/读，C 里等价于 relaxed store/load；真要插拔设备时
- * 变化的是 Java 侧的快照，不是这个指针，所以不加锁是安全的，加 os_mutex 反而要在
- * 每条包装函数的错误路径上解锁、更容易出错。 */
+/*  App obs_startup / UI
+ * /C  relaxed store/load
+ *  Java  os_mutex
+ *  */
 static const struct obs_android_usb_host *usb_host;
 
 void obs_android_set_usb_host(const struct obs_android_usb_host *host)
 {
 	usb_host = host;
-	blog(LOG_INFO, "obs-android: USB 总线%s（回调 %s）", host ? "已注册" : "已注销",
-	     host ? "就位" : "无");
+	blog(LOG_INFO, "obs-android: USB %s %s", host ? "English text" : "English text",
+	     host ? "English text" : "English text");
 }
 
 bool obs_android_usb_ready(void)
@@ -282,8 +282,8 @@ int obs_android_usb_enum_devices(struct obs_android_usb_device *out, int max)
 	if (n > max)
 		n = max;
 
-	/* 越界的名字/标签会被 Java 侧截断成非 NUL 结尾，这里兜一道底，免得调用方
-	 * 拿着一个没有结尾的数组去 strlen。 */
+	/* / Java  NUL
+	 *  strlen */
 	for (int i = 0; i < n; i++) {
 		out[i].name[OBS_ANDROID_USB_NAME_LEN - 1] = 0;
 		out[i].label[OBS_ANDROID_USB_LABEL_LEN - 1] = 0;
@@ -319,17 +319,17 @@ void obs_android_usb_close(int fd)
 }
 
 /* ------------------------------------------------------------------------- */
-/* A4：Android 音频输入设备总线（见 obs-android.h 的说明）                     */
+/* A4Android  obs-android.h                      */
 /* ------------------------------------------------------------------------- */
 
-/* 指针的读写与 USB 总线同一套取舍：注册只发生在 App 启动/退出，读发生在视频线程与
- * UI 线程，等价于 relaxed store/load；真正会变的"设备清单"在 Java 侧，不在这个指针里。 */
+/*  USB  App /
+ * UI  relaxed store/load"English text" Java  */
 static const struct obs_android_audio_host *audio_host;
 
 void obs_android_set_audio_host(const struct obs_android_audio_host *host)
 {
 	audio_host = host;
-	blog(LOG_INFO, "obs-android: 音频总线%s", host ? "已注册" : "已注销");
+	blog(LOG_INFO, "obs-android: %s", host ? "English text" : "English text");
 }
 
 bool obs_android_audio_ready(void)
@@ -352,7 +352,7 @@ int obs_android_audio_enum_devices(struct obs_android_audio_device *out, int max
 	if (n > max)
 		n = max;
 
-	/* 字符串字段一律兜一道 NUL：宿主是 Java，截断行为不由 libobs 决定 */
+	/*  NUL Java libobs  */
 	for (int i = 0; i < n; i++) {
 		out[i].product[OBS_ANDROID_AUDIO_PRODUCT_LEN - 1] = 0;
 		out[i].label[OBS_ANDROID_AUDIO_LABEL_LEN - 1] = 0;
@@ -370,17 +370,17 @@ bool obs_android_audio_has_permission(void)
 }
 
 /* ------------------------------------------------------------------------- */
-/* P-17：内置摄像头的权限总线（见 obs-android.h 的说明）                          */
+/* P-17 obs-android.h                           */
 /* ------------------------------------------------------------------------- */
 
-/* 指针读写与上面两条总线同一套取舍：注册只发生在 App 启动/退出，读发生在视频线程与 UI 线程，
- * 等价于 relaxed store/load。 */
+/*  App / UI
+ *  relaxed store/load */
 static const struct obs_android_camera_host *camera_host;
 
 void obs_android_set_camera_host(const struct obs_android_camera_host *host)
 {
 	camera_host = host;
-	blog(LOG_INFO, "obs-android: 相机总线%s", host ? "已注册" : "已注销");
+	blog(LOG_INFO, "obs-android: %s", host ? "English text" : "English text");
 }
 
 bool obs_android_camera_ready(void)
@@ -406,9 +406,9 @@ int obs_android_camera_request_permission(void)
 	return h->request_permission(h->param);
 }
 
-/* 与上面两格的 fail-closed 相反：这里"问不到"返回 true。这一格的语义是"现在该不该松手"，
- * 默认值选"该采集"才不会把相机判死 —— 忘记接线（或不在 Android 上）时的最坏结果只是
- * 退后台不交还设备，而不是根本开不起来。 */
+/*  fail-closed "English text" true"English text"
+ * "English text"   Android
+ *  */
 bool obs_android_camera_capture_allowed(void)
 {
 	const struct obs_android_camera_host *h = camera_host;
@@ -419,17 +419,17 @@ bool obs_android_camera_capture_allowed(void)
 }
 
 /* ------------------------------------------------------------------------- */
-/* P-18-a：屏幕采集同意状态总线（见 obs-android.h 的说明）                        */
+/* P-18-a obs-android.h                         */
 /* ------------------------------------------------------------------------- */
 
-/* 指针读写与前三条总线同一套取舍：注册只发生在 App 启动/退出，读发生在视频线程与 UI 线程，
- * 等价于 relaxed store/load。真正会变的是 Java 侧那个静态令牌字段，不在这个指针里。 */
+/*  App / UI
+ *  relaxed store/load Java  */
 static const struct obs_android_screen_host *screen_host;
 
 void obs_android_set_screen_host(const struct obs_android_screen_host *host)
 {
 	screen_host = host;
-	blog(LOG_INFO, "obs-android: 屏幕总线%s", host ? "已注册" : "已注销");
+	blog(LOG_INFO, "obs-android: %s", host ? "English text" : "English text");
 }
 
 bool obs_android_screen_ready(void)
@@ -437,9 +437,9 @@ bool obs_android_screen_ready(void)
 	return screen_host != NULL;
 }
 
-/* fail-closed：总线没接线时答"没有令牌"。与相机那格 has_capture_permission 同向 ——
- * 这一格的后果是"要不要提示用户去同意"，答错的代价只是报不出人话，而不是把采集判死。
- * （与 capture_allowed 那一格的 fail-open 刻意相反，理由写在 obs-android.h 相机段里。） */
+/* fail-closed"English text" has_capture_permission
+ * "English text"
+ *  capture_allowed  fail-open  obs-android.h  */
 bool obs_android_screen_has_consent(void)
 {
 	const struct obs_android_screen_host *h = screen_host;
@@ -458,8 +458,8 @@ int obs_android_screen_request_consent(void)
 	return h->request_consent(h->param);
 }
 
-/* 没接线/没填这一格时静默返回：那种情况下手里本来就没有令牌，"交还"这个动作没有对象，
- * 也就没有可报的失败。收尾路径（源销毁、退出）跑在总线注销之后是正常次序。 */
+/* /"English text"
+ *  */
 void obs_android_screen_release_consent(void)
 {
 	const struct obs_android_screen_host *h = screen_host;
@@ -469,9 +469,9 @@ void obs_android_screen_release_consent(void)
 	h->release_consent(h->param);
 }
 
-/* 未注册/未填一律返回 false 并把三个出参清 0 —— 这一格的失败后果是"照一个没问到的尺寸去建
- * AImageReader"，那会建出一块与屏幕不成比例的面，画面拉伸却没有任何报错。清 0 之后即便调用方
- * 忘了判返回值，也只会看到"尺寸不成立"这条更早、更响的失败。 */
+/* / false  0  "
+ * AImageReader" 0
+ * "English text" */
 bool obs_android_screen_display_size(uint32_t *width, uint32_t *height, uint32_t *dpi)
 {
 	const struct obs_android_screen_host *h = screen_host;
@@ -497,9 +497,9 @@ bool obs_android_screen_start_display(void *native_window)
 	return h->start_display(h->param, native_window);
 }
 
-/* 没有返回值：收面这件事只有"做了"和"本来就没在做"两种状态，都不需要告诉调用方。
- * 总线没接线时也直接返回 —— 注销总线（退出时）晚于源的 deactivate 是正常次序，
- * 反过来时这一格就是那条"收尾跑在注销之后"的实际路径（见 plan.md §八 风险 3 的教训）。 */
+/* "English text""English text"
+ *    deactivate
+ * "English text" plan.md   3  */
 void obs_android_screen_stop_display(void)
 {
 	const struct obs_android_screen_host *h = screen_host;
@@ -509,14 +509,14 @@ void obs_android_screen_stop_display(void)
 	h->stop_display(h->param);
 }
 
-/* ---- P-18-e：系统内录三格。全部 fail-closed，理由写在 obs-android.h 那一段里。 ---- */
+/* ---- P-18-e fail-closed obs-android.h  ---- */
 
 bool obs_android_screen_start_audio(uint32_t *sample_rate, uint32_t *channels)
 {
 	const struct obs_android_screen_host *h = screen_host;
 
-	/* 与 display_size 同一规矩：先把出参清 0 再问。这两个数一旦报进 obs_source_audio 就是
-	 * "变速/变调"级别的错，宁可让调用方看到 0 而判"起不来"。 */
+	/*  display_size  0  obs_source_audio
+	 * "/" 0 "English text" */
 	if (sample_rate)
 		*sample_rate = 0;
 	if (channels)

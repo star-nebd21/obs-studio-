@@ -4,9 +4,9 @@ add_library(libobs-opengl SHARED)
 add_library(OBS::libobs-opengl ALIAS libobs-opengl)
 
 if(NOT TARGET OBS::glad)
-  # Android 用 GLES 版 glad（产物由 .qoder/gen-glad-gles.sh 生成）。
-  # 两个目录的 target/alias 名字刻意一致（obsglad / OBS::glad），
-  # 下面的 target_link_libraries 就不用再加平台分支。
+  # Android  GLES  glad（ .qoder/gen-glad-gles.sh ）
+  #  target/alias （obsglad / OBS::glad），
+  #  target_link_libraries
   if(OS_ANDROID)
     add_subdirectory("${CMAKE_SOURCE_DIR}/deps/glad-gles" "${CMAKE_BINARY_DIR}/deps/glad-gles")
   else()

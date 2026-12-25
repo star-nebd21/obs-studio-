@@ -228,10 +228,10 @@ void gs_texture_unmap(gs_texture_t *tex)
 		goto failed;
 
 #if defined(__ANDROID__)
-	/* 上面那次 glUnmapBuffer 之后数据已在 buffer 对象里；BGRA 系的外部格式换成了
-	 * GL_RGBA（见 gl-subsystem.h 的 convert_gs_upload_format），所以这里要原地把
-	 * 已经写进 unpack buffer 的字节换序，否则 R/B 会反。这条路径不经过 gl_init_face，
-	 * 换序必须单独补一次。 */
+	/*  glUnmapBuffer  buffer BGRA
+	 * GL_RGBA gl-subsystem.h  convert_gs_upload_format
+	 *  unpack buffer  R/B  gl_init_face
+	 *  */
 	if (gs_format_needs_rb_swap(tex->format)) {
 		uint8_t *px = gl_map_buffer(GL_PIXEL_UNPACK_BUFFER, GL_READ_WRITE);
 		GLint buf_size = 0;

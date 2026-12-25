@@ -59,9 +59,9 @@ static bool read_cpu_max_speed(uint32_t &speed_mhz)
 
 void system_info(GoLiveApi::Capabilities &capabilities)
 {
-	/* GPU 能力这里留空：Linux 版靠 libpci 扫 /sys/class/drm 的 card*，Android 上既没有
-	 * libpci 也没有那条 sysfs 路径，NDK 侧也没有稳定的 GPU 型号查询接口。
-	 * 等阶段 3 之后要报 GPU，就从 EGL 侧取（S1 已经证明能拿到 GLES 上下文）。 */
+	/* GPU Linux  libpci  /sys/class/drm  card*Android
+	 * libpci  sysfs NDK  GPU
+	 *  3  GPU EGL S1  GLES  */
 
 	auto &cpu_data = capabilities.cpu;
 	cpu_data.physical_cores = os_get_physical_cores();
@@ -96,7 +96,7 @@ void system_info(GoLiveApi::Capabilities &capabilities)
 
 	struct utsname utsinfo;
 	if (uname(&utsinfo) == 0) {
-		/* 与 Linux 版同一套判定：机器名里有 "64" 就是 64 位，有 "aarch" 就是 ARM。 */
+		/*  Linux  "64"  64  "aarch"  ARM */
 		system_data.bits = strstr(utsinfo.machine, "64") ? 64 : 32;
 		system_data.arm = strstr(utsinfo.machine, "aarch") ? true : false;
 
@@ -111,8 +111,8 @@ void system_info(GoLiveApi::Capabilities &capabilities)
 		system_data.version = "unknown";
 	}
 
-	/* 注意：Houdini（x86_64 设备上跑 arm64 包）这里会报 false ——
-	 * os_get_emulation_status() 在 platform-nix.c:390 是个恒返回 false 的占位实现，
-	 * 真值只有 Windows 版有。MuMu 上验 arm64 ABI 时别把这个字段当证据。 */
+	/* Houdinix86_64  arm64  false
+	 * os_get_emulation_status()  platform-nix.c:390  false
+	 *  Windows MuMu  arm64 ABI  */
 	system_data.armEmulation = os_get_emulation_status();
 }

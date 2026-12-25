@@ -143,8 +143,8 @@ static bool gl_init_extensions(struct gs_device *device)
 	}
 
 #ifndef __ANDROID__
-	/* ES 没有这个开关：立方体贴图的棱边过滤是规范里写死的行为，
-	 * 没有可关开的状态，枚举也不在 GLES 头里。 */
+	/* ES
+	 *  GLES  */
 	gl_enable(GL_TEXTURE_CUBE_MAP_SEAMLESS);
 #endif
 
@@ -158,8 +158,8 @@ static bool gl_init_extensions(struct gs_device *device)
 #if defined(__ANDROID__)
 	if (!GLAD_GL_EXT_sRGB_write_control)
 		blog(LOG_WARNING,
-		     "GL_EXT_sRGB_write_control 不在位：sRGB 附件的 linear->sRGB 编码无法关闭，"
-		     "gs_enable_framebuffer_srgb(false) 包住的绘制会与桌面不一致（偏亮）");
+		     "GL_EXT_sRGB_write_control sRGB  linear->sRGB"
+		     "gs_enable_framebuffer_srgb(false)");
 #endif
 
 	return true;
@@ -237,9 +237,9 @@ const char *gpu_get_renderer(void)
 uint64_t gpu_get_dmem(void)
 {
 #if defined(__ANDROID__)
-	/* GL_GPU_MEMORY_INFO_*_NVX 是 NVIDIA 桌面专有，GLES 没有可移植的显存查询。
-	 * 返回 0 表示"未知"，调用方（前端 GPU 内存占用显示）需要把 0 当未知处理，
-	 * 不能拿它去做任何容量判断。 */
+	/* GL_GPU_MEMORY_INFO_*_NVX  NVIDIA GLES
+	 *  0 "English text" GPU  0
+	 *  */
 	return 0;
 #else
 	GLint dmem = 0;
@@ -260,7 +260,7 @@ uint64_t gpu_get_dmem(void)
 uint64_t gpu_get_smem(void)
 {
 #if defined(__ANDROID__)
-	return 0; /* 同上：GLES 无对应查询 */
+	return 0; /* ：GLES  */
 #else
 	GLint dmem, total_mem = 0;
 	glGetIntegerv(GL_GPU_MEMORY_INFO_DEDICATED_VIDMEM_NVX, &dmem);
@@ -454,10 +454,10 @@ gs_timer_t *device_timer_create(gs_device_t *device)
 	UNUSED_PARAMETER(device);
 
 #if defined(__ANDROID__)
-	/* 时间戳查询不属于 GLES 核心（在 EXT_disjoint_timer_query 里，glad 的 GLES
-	 * 集合没要），所以 glQueryCounter/GL_TIMESTAMP 根本不存在。跟下面的
-	 * device_timer_range_create 一样如实返回 NULL 表示不支持。
-	 * 影响面：libobs/util/source-profiler.c 拿不到源级 GPU 耗时（CPU 耗时仍有效）。 */
+	/*  GLES  EXT_disjoint_timer_query glad  GLES
+	 *  glQueryCounter/GL_TIMESTAMP
+	 * device_timer_range_create  NULL
+	 * libobs/util/source-profiler.c  GPU CPU  */
 	return NULL;
 #else
 	struct gs_timer *timer;
@@ -973,9 +973,9 @@ fail:
 void device_enable_framebuffer_srgb(gs_device_t *device, bool enable)
 {
 #if defined(__ANDROID__)
-	/* GL_EXT_sRGB_write_control 补的就是桌面那个同名状态，在位就走和桌面一模一样的路。
-	 * 缺失的设备退化成"只记账"：附件是 sRGB internal format 时编码关不掉，
-	 * 见 struct gs_device 里 framebuffer_srgb_enabled 的注释。 */
+	/* GL_EXT_sRGB_write_control
+	 * "English text" sRGB internal format
+	 *  struct gs_device  framebuffer_srgb_enabled  */
 	if (!GLAD_GL_EXT_sRGB_write_control) {
 		device->framebuffer_srgb_enabled = enable;
 		return;
@@ -1562,13 +1562,13 @@ bool device_p010_available(gs_device_t *device)
 {
 	UNUSED_PARAMETER(device);
 #if defined(__ANDROID__)
-	/* 桌面 GL 把 P010 存成分开的 R16 / RG16 纹理，所以除了 Windows 都返回 true。
-	 * ES 3.1 没有 16-bit **unorm** 内部格式（见 gl-subsystem.h 兼容块里被置 0 的
-	 * GL_R16/GL_RG16），继续返回 true 只会在后面分配纹理时炸出 GL_INVALID_VALUE，
-	 * 不如在这里如实说不支持。
-	 * 要支持的话：给 deps/glad-gles 的扩展列表加 EXT_texture_norm16，并把
-	 * GL_R16/GL_RG16/GL_RGBA16 改映射到 GL_R16_EXT/GL_RG16_EXT/GL_RGBA16_EXT
-	 * （get_gl_format_type 那边保持 GL_UNSIGNED_SHORT 不变）。 */
+	/*  GL  P010  R16 / RG16  Windows  true
+	 * ES 3.1  16-bit **unorm**  gl-subsystem.h  0
+	 * GL_R16/GL_RG16 true  GL_INVALID_VALUE
+	 *
+	 *  deps/glad-gles  EXT_texture_norm16
+	 * GL_R16/GL_RG16/GL_RGBA16  GL_R16_EXT/GL_RG16_EXT/GL_RGBA16_EXT
+	 * get_gl_format_type  GL_UNSIGNED_SHORT  */
 	return false;
 #elif defined(_WIN32)
 	return false;
@@ -1632,7 +1632,7 @@ void gs_timer_destroy(gs_timer_t *timer)
 void gs_timer_begin(gs_timer_t *timer)
 {
 #if defined(__ANDROID__)
-	UNUSED_PARAMETER(timer); /* device_timer_create 在 ES 上恒返回 NULL */
+	UNUSED_PARAMETER(timer); /* device_timer_create  ES  NULL */
 #else
 	glQueryCounter(timer->queries[0], GL_TIMESTAMP);
 	gl_success("glQueryCounter");
@@ -1654,7 +1654,7 @@ bool gs_timer_get_data(gs_timer_t *timer, uint64_t *ticks)
 #if defined(__ANDROID__)
 	UNUSED_PARAMETER(timer);
 	UNUSED_PARAMETER(ticks);
-	return false; /* 如实报"取不到"，让 source-profiler 跳过这条采样 */
+	return false; /* "English text"， source-profiler  */
 #else
 	GLint available = 0;
 	glGetQueryObjectiv(timer->queries[1], GL_QUERY_RESULT_AVAILABLE, &available);

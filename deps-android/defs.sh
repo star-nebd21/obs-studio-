@@ -1,11 +1,11 @@
 #!/bin/bash
-# 各依赖的交叉编译定义。由 build.sh source 后按 build_<dep> 约定调用。
+# build.sh source  build_<dep>
 #
-# 前提：build.sh 已导出
+# build.sh
 #   ABI API NDK TOOLCHAIN SYSROOT TRIPLE CC CXX AR AS RANLIB STRIP NM OBJCOPY OBJDUMP LD
 #   PREFIX JOBS BUILD_TRIPLE src_dir()
 #
-# 统一策略：全部编成 **静态库**（-fPIC），OBS 侧链接进各 .so；zlib 直接用 NDK sysroot。
+# ****-fPICOBS  .sozlib  NDK sysroot
 set -uo pipefail
 
 _common_flags() {
@@ -27,21 +27,21 @@ build_simde() {
   mkdir -p "$PREFIX/include"
   rm -rf "$PREFIX/include/simde"
   cp -r "$s/simde" "$PREFIX/include/"
-  echo "       SIMDe 头文件已安装 (header-only)"
+  echo "SIMDe  (header-only)"
 }
 
 build_uthash() {
   local s; s=$(src_dir uthash)
   mkdir -p "$PREFIX/include"
   cp "$s/src/"*.h "$PREFIX/include/"
-  echo "       uthash 头文件已安装 (header-only)"
+  echo "uthash  (header-only)"
 }
 
-# ---------------------------------------------------------------- cmake 系
+# ---------------------------------------------------------------- cmake
 _run_cmake() {
   local s=$1; shift
   _common_env
-  # 交叉 pkg-config：只准在 $PREFIX 里找，避免误用宿主 /usr/lib 的库
+  # pkg-config $PREFIX  /usr/lib
   export PKG_CONFIG_LIBDIR="$PREFIX/lib/pkgconfig"
   rm -rf "$s/build"
   cmake -S "$s" -B "$s/build" \
@@ -73,12 +73,12 @@ build_jansson() {
 }
 
 build_libusb() {
-  # libusb 1.0.28 源码树无 CMakeLists.txt（CMake 支持仅存在于 git master），走 autotools
+  # libusb 1.0.28  CMakeLists.txtCMake  git master autotools
   _autoconf_dep libusb --disable-udev --disable-examples-build
 }
 
 build_libjpeg_turbo() {
-  # libuvc 的 MJPEG 解码依赖 libjpeg；turbojpeg 以 native 模式提供 libjpeg.a + jpeglib.h
+  # libuvc  MJPEG  libjpegturbojpeg  native  libjpeg.a + jpeglib.h
   _run_cmake "$(src_dir libjpeg-turbo)" \
     -DCMAKE_INSTALL_LIBDIR=lib \
     -DENABLE_SHARED=OFF -DENABLE_STATIC=ON \
@@ -87,9 +87,9 @@ build_libjpeg_turbo() {
 }
 
 build_libuvc() {
-  # libuvc 依赖 libusb + libjpeg（两者须先构建）
-  # 0.0.7 用 CMAKE_BUILD_TARGET 选产物类型（不认 BUILD_SHARED_LIBS），
-  # 且 BUILD_EXAMPLE 默认 ON 会强制 find_package(OpenCV)，必须关掉
+  # libuvc  libusb + libjpeg
+  # 0.0.7  CMAKE_BUILD_TARGET  BUILD_SHARED_LIBS
+  # BUILD_EXAMPLE  ON  find_package(OpenCV)
   _run_cmake "$(src_dir libuvc)" \
     -DCMAKE_BUILD_TARGET=Static \
     -DBUILD_EXAMPLE=OFF \
@@ -112,8 +112,8 @@ build_curl() {
     -DMBEDCRYPTO_LIBRARY="$PREFIX/lib/libmbedcrypto.a"
 }
 
-# ---------------------------------------------------------------- autotools / 自有 configure
-# 通用：gnu 风格 configure + --host=$TRIPLE
+# ---------------------------------------------------------------- autotools /  configure
+# gnu  configure + --host=$TRIPLE
 _autoconf_dep() {
   local name=$1; shift
   local s; s=$(src_dir "$name")
@@ -129,9 +129,9 @@ _autoconf_dep() {
 
 build_rnnoise()  { _autoconf_dep rnnoise  --disable-examples; }
 build_fdk_aac() {
-  # NDK 30 的 sysroot 已删除 <log/log.h>，而 fdk-aac 2.0.3 在 __ANDROID__ 分支里
-  # 无条件 #include "log/log.h" 并调用 AOSP 私有的 android_errorWriteLog()。
-  # 该函数只用于把畸形码流事件写进内核 event log，去掉不影响编解码 → 提供 no-op 垫片。
+  # NDK 30  sysroot  <log/log.h> fdk-aac 2.0.3  __ANDROID__
+  # #include "log/log.h"  AOSP  android_errorWriteLog()
+  # event log   no-op
   mkdir -p "$PREFIX/include/log"
   cat > "$PREFIX/include/log/log.h" <<'EOF'
 #pragma once
@@ -153,8 +153,8 @@ build_freetype() {
 build_x264() {
   local s; s=$(src_dir x264)
   _common_env
-  # x264 按架构自选汇编器（x86→nasm，aarch64→clang）；
-  # 继承来的 AS=clang 会让 x86_64 分支拿 clang 去试 nasm 语法而直接失败
+  # x264 x86nasmaarch64clang
+  # AS=clang  x86_64  clang  nasm
   unset AS
   ( cd "$s" || exit 1
     ./configure \
@@ -181,7 +181,7 @@ build_ffmpeg() {
   case "$ABI" in
     arm64-v8a) arch=aarch64; extra="--enable-neon" ;;
     x86_64)    arch=x86_64;  extra="--disable-neon --enable-x86asm" ;;
-    *) echo "未知 ABI: $ABI" >&2; return 1 ;;
+    *) echo "ABI: $ABI" >&2; return 1 ;;
   esac
   ( cd "$s" || exit 1
     ./configure \
@@ -209,7 +209,7 @@ build_ffmpeg() {
 }
 
 build_mbedtls() {
-  # 产物 libmbedtls.a / libmbedx509.a / libmbedcrypto.a —— build_curl 依赖这三个名字
+  # libmbedtls.a / libmbedx509.a / libmbedcrypto.a  build_curl
   _run_cmake "$(src_dir mbedtls)" \
     -DENABLE_TESTING=OFF \
     -DENABLE_PROGRAMS=OFF \

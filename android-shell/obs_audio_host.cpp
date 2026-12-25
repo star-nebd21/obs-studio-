@@ -8,12 +8,12 @@
 
 #include <cstring>
 
-/* Java 侧的桥类（android-shell/android/java/org/qtproject/example/obs_shell/ObsAudioHost.java）
- * 全是 public static 方法，所以只用 callStaticObjectMethod / callStaticMethod。 */
+/* Java android-shell/android/java/org/qtproject/example/obs_shell/ObsAudioHost.java
+ *  public static  callStaticObjectMethod / callStaticMethod */
 static const char kAudioHostClass[] = "org/qtproject/example/obs_shell/ObsAudioHost";
 
-/* 与 obs_usb_host.cpp 里那份是同一个十行小工具。没抽成公共头：两处各留一份，改动面小，
- * 而且哪天 Qt 换了取 Context 的方式，两个文件一起报错比一个公共头悄悄生效更好查。 */
+/*  obs_usb_host.cpp
+ *  Qt  Context  */
 static QJniObject appContext()
 {
 	QJniObject ctx;
@@ -38,21 +38,21 @@ static void copyField(char *dst, size_t dstLen, const QString &src)
 	dst[n] = '\0';
 }
 
-/* --- obs_android_audio_host 回调：把 Java 的快照串拆成固定长结构体 ---------------- */
+/* --- obs_android_audio_host  Java  ---------------- */
 
-/* 快照协议：id|type|isSource|product|label，条目之间用 ';'。
- * 前两个字段是数字 —— 拆不出数字就不能当设备 id 用，宁可丢掉这条。 */
+/* id|type|isSource|product|label ';'
+ *    id  */
 static int jbGetAudioDevices(void *param, struct obs_android_audio_device *out, int max)
 {
 	(void) param;
 	const QJniObject snap =
 		QJniObject::callStaticObjectMethod(kAudioHostClass, "snapshot", "()Ljava/lang/String;");
 	if (!snap.isValid())
-		return -1; // Java 侧压根没调到，和"没有设备"是两种故障
+		return -1; // Java ，"English text"
 
 	const QString joined = snap.toString();
 	if (joined.isEmpty())
-		return 0; // 没有输入设备是合法状态
+		return 0; //
 
 	const QStringList entries = joined.split(QLatin1Char(';'), Qt::SkipEmptyParts);
 	int n = 0;
@@ -63,7 +63,7 @@ static int jbGetAudioDevices(void *param, struct obs_android_audio_device *out, 
 		const QStringList f = e.split(QLatin1Char('|'));
 		if (f.size() < 5) {
 			dropped++;
-			continue; // 协议被改坏：宁可不给也不猜
+			continue; // ：
 		}
 		bool okId = false, okType = false;
 		const int id = f.at(0).toInt(&okId);
@@ -80,8 +80,8 @@ static int jbGetAudioDevices(void *param, struct obs_android_audio_device *out, 
 		n++;
 	}
 
-	/* 一条都没拆出来但串不为空：这是协议对不上，不是"没有设备"。报 -1 让调用方去查桥，
-	 * 别把"拆包坏了"伪装成"这台机器没麦克风"。 */
+	/* "English text" -1
+	 * "English text""English text" */
 	if (n == 0 && dropped > 0)
 		return -1;
 	return n;
@@ -93,8 +93,8 @@ static bool jbHasCapturePermission(void *param)
 	return QJniObject::callStaticMethod<jboolean>(kAudioHostClass, "hasRecordPermission", "()Z") != 0;
 }
 
-/* 生命周期同 USB 桥：表必须比任何还活着的采集源活得久，所以注册在 obs_startup 之前、
- * 注销在 obs_shutdown 之后（见 main.cpp 的调用顺序）。 */
+/*  USB  obs_startup
+ *  obs_shutdown  main.cpp  */
 static struct obs_android_audio_host g_audioHost = {
 	nullptr,
 	jbGetAudioDevices,
@@ -106,7 +106,7 @@ bool obsAudioHostInstall(QString *detail)
 	const QJniObject ctx = appContext();
 	if (!ctx.isValid()) {
 		if (detail)
-			*detail = QStringLiteral("音频宿主未安装：QtNative.getContext()/activity() 都拿不到 Context");
+			*detail = QStringLiteral("QtNative.getContext()/activity()  Context");
 		return false;
 	}
 
@@ -114,13 +114,13 @@ bool obsAudioHostInstall(QString *detail)
 							   "(Landroid/content/Context;)Z", ctx.object<jobject>());
 	if (!ok) {
 		if (detail)
-			*detail = QStringLiteral("ObsAudioHost.install() 返回 false —— 这台设备没有 AudioManager 服务？");
+			*detail = QStringLiteral("ObsAudioHost.install()  false   AudioManager");
 		return false;
 	}
 
 	obs_android_set_audio_host(&g_audioHost);
 	if (detail)
-		*detail = QStringLiteral("音频宿主已安装（Java callback + receiver + libobs 总线）");
+		*detail = QStringLiteral("Java callback + receiver + libobs");
 	return true;
 }
 
@@ -147,21 +147,21 @@ bool obsAudioHostQuery(ObsAudioHostStatus *out, QString *detail)
 	const int n = obs_android_audio_enum_devices(devs, 16);
 	if (n < 0) {
 		if (detail)
-			*detail = QStringLiteral("总线枚举返回 %1（音频总线没注册，或 Java snapshot 拆不出来）").arg(n);
+			*detail = QStringLiteral("%1 Java snapshot").arg(n);
 		return false;
 	}
 	out->busDevices = n;
 
-	/* 全 0 有两种原因：真的一次设备增减都没发生过，和静态方法压根没调到（类名写错 / 类没进
-	 * APK）。后者必须报错，判据用 libobs 总线 —— install 成功时两边是一起置位的。 */
+	/*  0  /
+	 * APK libobs   install  */
 	if (!out->javaInstalled && !obs_android_audio_ready()) {
 		if (detail)
-			*detail = QStringLiteral("Java 侧未安装且 libobs 总线也没注册 —— ObsAudioHost 的静态方法没调到");
+			*detail = QStringLiteral("Java  libobs   ObsAudioHost");
 		return false;
 	}
 
 	if (detail)
-		*detail = QStringLiteral("Java 台数=%1，总线台数=%2").arg(out->devices).arg(n);
+		*detail = QStringLiteral("Java =%1=%2").arg(out->devices).arg(n);
 	return true;
 }
 
@@ -169,7 +169,7 @@ bool obsAudioHostSendTestUpdate(QString *detail)
 {
 	const jboolean ok = QJniObject::callStaticMethod<jboolean>(kAudioHostClass, "sendTestUpdate", "()Z");
 	if (detail)
-		*detail = ok ? QStringLiteral("测试刷新广播已发出") : QStringLiteral("sendTestUpdate() 返回 false（还没 install?）");
+		*detail = ok ? QStringLiteral("English text") : QStringLiteral("sendTestUpdate()  false install?");
 	return ok != 0;
 }
 
@@ -182,21 +182,21 @@ bool obsAudioHostList(QStringList *lines, int *count, QString *detail)
 	const int n = obs_android_audio_enum_devices(devs, 16);
 	if (n < 0) {
 		if (detail)
-			*detail = QStringLiteral("重扫失败（返回 %1）").arg(n);
+			*detail = QStringLiteral("%1").arg(n);
 		return false;
 	}
 
 	*count = n;
 	for (int i = 0; i < n; i++) {
-		*lines << QStringLiteral("  [%1] id=%2 type=%3 可采集=%4 / '%5' / '%6'")
+		*lines << QStringLiteral("  [%1] id=%2 type=%3 =%4 / '%5' / '%6'")
                               .arg(i)
                               .arg(devs[i].id)
                               .arg(devs[i].type)
-                              .arg(devs[i].is_source ? QStringLiteral("是") : QStringLiteral("否"))
+                              .arg(devs[i].is_source ? QStringLiteral("English text") : QStringLiteral("English text"))
                               .arg(QString::fromUtf8(devs[i].label))
                               .arg(QString::fromUtf8(devs[i].product));
 	}
 	if (detail)
-		*detail = n ? QStringLiteral("总线枚举到 %1 台输入设备").arg(n) : QStringLiteral("总线枚举到 0 台输入设备");
+		*detail = n ? QStringLiteral("%1").arg(n) : QStringLiteral("0");
 	return true;
 }

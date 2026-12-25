@@ -426,8 +426,8 @@ private:
 	std::optional<QWidget *> createContextBarWidget(obs_source_t *source);
 
 #ifdef __ANDROID__
-	/* P-17-e 主界面一键前后置：翻转当前场景里那颗 android_camera_input 的朝向，
-	 * 以及"场景里有没有这颗源"→ 按钮显隐。实现在 OBSBasic_ContextToolbar.cpp（查场景形状的活儿都在那）。 */
+	/* P-17-e  android_camera_input
+	 * "English text"  OBSBasic_ContextToolbar.cpp */
 	void FlipAndroidCamera();
 	void UpdateAndroidFlipCameraButton();
 #endif

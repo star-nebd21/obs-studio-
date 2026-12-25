@@ -1,22 +1,22 @@
 /*
- * Android 显示面宿主（plan.md 第四节 · 阶段 3 的前置：swapchain 上屏）
+ * Android plan.md    3 swapchain
  *
- * 职责：在 Activity 上叠一个 SurfaceView，把它的 Surface 交给 native。native 侧
- * （android-shell/obs_display_host.cpp）用 ANativeWindow_fromSurface 换成 ANativeWindow*，
- * 填进 gs_init_data.window.surface，让 libobs 的 gs_swapchain_create 头一次真的走窗口面分支
- * （M2 以来这条分支只是代码就位，冒烟全程 cur_swap==NULL，渲染目标是 1x1 pbuffer）。
+ *  Activity  SurfaceView Surface  nativenative
+ * android-shell/obs_display_host.cpp ANativeWindow_fromSurface  ANativeWindow*
+ *  gs_init_data.window.surface libobs  gs_swapchain_create
+ * M2  cur_swap==NULL 1x1 pbuffer
  *
- * 三条实测出来的约束，别照记忆改回去（证据 .qoder/s1-display-api.log）：
- *   1) Context 必须是 Activity：addContentView 只在 android.app.Activity 上，
- *      application Context 没有 —— 所以 attach 的形参类型是 Activity。
- *   2) SurfaceView 默认在窗口之下，会被 Qt 自己的画面盖住，必须 setZOrderOnTop(true)，
- *      而且这个 z 序只能在 addView 之前定。
- *   3) android.view.Surface 在 SDK 35 没有公开的尺寸读取口（javap 只剩构造/release/isValid），
- *      尺寸只能靠 surfaceChanged 的三个参数记下来 —— 下面那组计数器存在的原因就是
- *      native 侧要把"Java 报的尺寸"和"ANativeWindow_getWidth 读到的尺寸"对撞一次。
+ *  .qoder/s1-display-api.log
+ *   1) Context  ActivityaddContentView  android.app.Activity
+ *      application Context    attach  Activity
+ *   2) SurfaceView  Qt  setZOrderOnTop(true)
+ *       z  addView
+ *   3) android.view.Surface  SDK 35 javap /release/isValid
+ *       surfaceChanged
+ *      native "Java""ANativeWindow_getWidth"
  *
- * 线程约定：attach/detach 给 native 的工作线程调。视图的真正创建/摘除一律 post 回
- * Android 的 UI 线程（runOnUiThread）再等它跑完，等 surface 的那一段不持锁。
+ * attach/detach  native / post
+ * Android  UI runOnUiThread surface
  */
 package org.qtproject.example.obs_shell;
 
@@ -38,11 +38,11 @@ import java.util.concurrent.TimeUnit;
 public final class ObsDisplayHost {
     private static final String TAG = "OBS-display";
 
-    /** 等 UI 线程把 addView/removeView 跑完的上限 */
+    /**  UI  addView/removeView  */
     private static final long UI_POST_MS = 5000;
-    /** 等 surfaceChanged（唯一带尺寸的那个回调）的上限 */
+    /**  surfaceChanged */
     private static final long SURFACE_WAIT_MS = 8000;
-    /** detach 后等 surfaceDestroyed 的上限 */
+    /** detach  surfaceDestroyed  */
     private static final long DESTROY_WAIT_MS = 3000;
 
     private static Activity activity;
@@ -70,8 +70,8 @@ public final class ObsDisplayHost {
                 createdCount++;
                 lastAction = "surfaceCreated#" + createdCount;
                 Log.i(TAG, lastAction);
-                // 故意不在这里放闩：created 不带尺寸，放早了 attach 会带着 -1x-1 就返回，
-                // 壳里那道"Java 报的宽高等于 ANativeWindow 的宽高"的交叉校验就成了拿脏值比。
+                // created  attach  -1x-1
+                // "Java  ANativeWindow"
             }
         }
 
@@ -84,8 +84,8 @@ public final class ObsDisplayHost {
                 surfaceFormat = fmt;
                 lastAction = "surfaceChanged#" + changedCount + " " + w + "x" + ht + " fmt=" + fmt;
                 Log.i(TAG, lastAction);
-                // 只有这里放闩：surfaceChanged 是唯一带宽高的回调，SDK 35 的 Surface 又没有
-                // getWidth/getHeight，等到这一步才算真拿到可用的尺寸。
+                // surfaceChanged SDK 35  Surface
+                // getWidth/getHeight
                 if (sizeLatch != null)
                     sizeLatch.countDown();
             }
@@ -103,7 +103,7 @@ public final class ObsDisplayHost {
         }
     }
 
-    /** 把活丢到 Android 的 UI 线程上执行并等它跑完（不等 surface 回调）。 */
+    /**  Android  UI  surface  */
     private static boolean postToUi(Activity act, Runnable body, long timeoutMs) {
         if (act == null)
             return false;
@@ -124,9 +124,9 @@ public final class ObsDisplayHost {
     }
 
     /**
-     * 建一个 widthDp x heightDp 的 SurfaceView 叠到 Activity 上，等到 surface 可用为止。
-     * 返回 false 的两种情况要分得开：视图没建起来（Activity 为 null / UI 线程没回话），
-     * 和视图建起来了但系统没发 surface（超时）—— 两者都会打原文。
+     *  widthDp x heightDp  SurfaceView  Activity  surface
+     *  false Activity  null / UI
+     *  surface
      */
     public static boolean attach(final Activity act, int widthDp, int heightDp) {
         synchronized (ObsDisplayHost.class) {
@@ -136,7 +136,7 @@ public final class ObsDisplayHost {
                 return false;
             }
             if (view != null) {
-                Log.w(TAG, "attach 前一个显示面还挂着，先摘掉");
+                Log.w(TAG, "attach");
             }
         }
         detach();
@@ -164,8 +164,8 @@ public final class ObsDisplayHost {
                 SurfaceHolder sh = v.getHolder();
                 sh.setFormat(PixelFormat.OPAQUE);
                 sh.addCallback(callbacks);
-                // 居中而不是铺满：留出四周，截图才能同时看到"面里是 OBS 画的颜色、
-                // 面外还是 Qt 的文字"，这两件事一起才算上屏成功。
+                // " OBS
+                // Qt "
                 FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(pxW, pxH, Gravity.CENTER);
                 synchronized (ObsDisplayHost.class) {
                     view = v;
@@ -173,7 +173,7 @@ public final class ObsDisplayHost {
                 }
                 act.addContentView(v, lp);
                 postedHolder[0] = sh;
-                lastAction = "addContentView#" + seq + " " + pxW + "x" + pxH + "px (请求 " + widthDp + "x"
+                lastAction = "addContentView#" + seq + " " + pxW + "x" + pxH + "px (" + widthDp + "x"
                              + heightDp + "dp)";
                 Log.i(TAG, lastAction);
             }
@@ -182,7 +182,7 @@ public final class ObsDisplayHost {
         if (!posted || postedHolder[0] == null) {
             synchronized (ObsDisplayHost.class) {
                 sizeLatch = null;
-                lastAction = "UI 线程没回话（posted=" + posted + "）—— 视图根本没加上去";
+                lastAction = "UI posted=" + posted + "English text";
                 Log.e(TAG, lastAction);
             }
             return false;
@@ -198,7 +198,7 @@ public final class ObsDisplayHost {
 
         synchronized (ObsDisplayHost.class) {
             sizeLatch = null;
-            lastAction = (gotSurface ? "尺寸就绪 " : "等 surfaceChanged 超时 ") + surfaceWidth + "x" + surfaceHeight
+            lastAction = (gotSurface ? "English text" : "surfaceChanged") + surfaceWidth + "x" + surfaceHeight
                          + "（created=" + createdCount + " changed=" + changedCount + "）";
             if (gotSurface)
                 Log.i(TAG, lastAction);
@@ -209,9 +209,9 @@ public final class ObsDisplayHost {
     }
 
     /**
-     * 从父容器摘掉 SurfaceView 并等 surfaceDestroyed 真的跑过 —— native 侧要在它返回之后
-     * 才销毁 display，这样 gs_swapchain_destroy 走的就是"面已经没了"那条路。
-     * 没有显示面时也算成功（幂等）。
+     *  SurfaceView  surfaceDestroyed   native
+     *  display gs_swapchain_destroy "English text"
+     *
      */
     public static boolean detach() {
         final SurfaceView v;
@@ -249,7 +249,7 @@ public final class ObsDisplayHost {
         while (SystemClock.uptimeMillis() < deadline) {
             synchronized (ObsDisplayHost.class) {
                 if (destroyedCount > before) {
-                    lastAction = "surfaceDestroyed 已到达（第 " + destroyedCount + " 次）";
+                    lastAction = "surfaceDestroyed" + destroyedCount + "English text";
                     return true;
                 }
             }
@@ -262,13 +262,13 @@ public final class ObsDisplayHost {
         }
 
         synchronized (ObsDisplayHost.class) {
-            lastAction = "摘掉视图后 " + DESTROY_WAIT_MS + "ms 内没等到 surfaceDestroyed（计数仍 " + before + "）";
+            lastAction = "English text" + DESTROY_WAIT_MS + "ms  surfaceDestroyed" + before + "）";
             Log.w(TAG, lastAction);
             return false;
         }
     }
 
-    /** native 换 ANativeWindow 的那个 Surface；没 attach 或已 detach 时返回 null。 */
+    /** native  ANativeWindow  Surface attach  detach  null */
     public static synchronized Surface getSurface() {
         return holder != null ? holder.getSurface() : null;
     }
@@ -285,7 +285,7 @@ public final class ObsDisplayHost {
         return surfaceFormat;
     }
 
-    /** "left,top,width,height" 全是要在屏幕上采样时用的绝对像素（截图坐标同一套）。 */
+    /** "left,top,width,height"  */
     public static String rectOnScreen() {
         final SurfaceView v;
         synchronized (ObsDisplayHost.class) {
@@ -329,7 +329,7 @@ public final class ObsDisplayHost {
         return lastAction;
     }
 
-    /** 一行快照，给 native 直接塞进冒烟结论文本。 */
+    /**  native  */
     public static String describe() {
         String base;
         synchronized (ObsDisplayHost.class) {
@@ -337,7 +337,7 @@ public final class ObsDisplayHost {
                    + " destroyed=" + destroyedCount + " size=" + surfaceWidth + "x" + surfaceHeight
                    + " fmt=" + surfaceFormat + " last=" + lastAction;
         }
-        // rect 要回 UI 线程取，绝不能在上面那把锁里等 —— attach 的 Runnable 也要这把锁
+        // rect  UI   attach  Runnable
         return base + " rect=[" + rectOnScreen() + "]";
     }
 }

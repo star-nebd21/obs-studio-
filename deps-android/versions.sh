@@ -1,19 +1,19 @@
-# deps-android 依赖清单（版本 + 下载源）——唯一真源
+# deps-android  +
 #
-# 网络策略（2026-09 实测）：
-#   github.com        : WSL 内不可达，Windows 侧必须走代理 127.0.0.1:7892
-#   code.videolan.org : 直连可达
-#   ffmpeg.org        : 直连可达
-#   downloads.sourceforge.net : 直连可达
-# 因此 fetch.sh 会自动对 github 域名加代理。
+# 2026-09
+# github.com        : WSL Windows  127.0.0.1:7892
+# code.videolan.org :
+# ffmpeg.org        :
+# downloads.sourceforge.net :
+# fetch.sh  github
 #
-# zlib 不在此列：直接使用 NDK sysroot 自带的 libz.a / zlib.h。
+# zlib  NDK sysroot  libz.a / zlib.h
 
-# 依赖分组（按移植阶段）：
-#   core    -> 阶段1 libobs 必需
-#   usb     -> 阶段2 USB 采集必需
-#   filters -> 阶段3 滤镜/文字源必需
-#   output  -> 阶段4 推流/录制必需
+
+# core    -> 1 libobs
+# usb     -> 2 USB
+# filters -> 3 /
+# output  -> 4 /
 DEP_BATCHES="core usb filters output"
 
 dep_version() {
@@ -58,7 +58,7 @@ dep_url() {
   esac
 }
 
-# 每个依赖属于哪个批次
+
 dep_batch() {
   case "$1" in
     simde|uthash|jansson|x264|ffmpeg) echo core ;;
@@ -69,7 +69,7 @@ dep_batch() {
   esac
 }
 
-# 批次展开为依赖列表（顺序即编译顺序，含依赖关系）
+
 batch_deps() {
   case "$1" in
     core)    echo "simde uthash jansson x264 ffmpeg" ;;

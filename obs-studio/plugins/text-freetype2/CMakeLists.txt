@@ -46,9 +46,9 @@ target_link_libraries(
 )
 
 if(OS_ANDROID)
-  # find-font-android.c 用 __android_log_print（tag FT2FONT）报字体扫描/兜底结果：Android 上
-  # blog() 走 stderr、进不了 logcat，没有别的观测口子。log 是 NDK 公共库，链接期用 sysroot 桩库，
-  # 运行时由 /system/lib64/liblog.so 提供，不进 APK（同 android-audio 链 aaudio 的做法）。
+  # find-font-android.c  __android_log_print（tag FT2FONT）/：Android
+  # blog()  stderr logcat，log  NDK ， sysroot ，
+  #  /system/lib64/liblog.so ， APK（ android-audio  aaudio ）
   target_link_libraries(text-freetype2 PRIVATE log)
 endif()
 

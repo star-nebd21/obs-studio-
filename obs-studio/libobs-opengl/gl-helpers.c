@@ -54,9 +54,9 @@ bool gl_init_face(GLenum target, GLenum type, uint32_t num_levels, GLenum format
 		} else {
 			const uint8_t *face_data = data ? *data : NULL;
 #if defined(__ANDROID__)
-			/* sized internal format 配 format=GL_BGRA_EXT 会被驱动拒（INVALID_OPERATION），
-			 * 所以外部格式发的是 GL_RGBA，这里把 R/B 先换到位。理由与实测数据见
-			 * gl-subsystem.h 的 convert_gs_upload_format。 */
+			/* sized internal format  format=GL_BGRA_EXT INVALID_OPERATION
+			 *  GL_RGBA R/B
+			 * gl-subsystem.h  convert_gs_upload_format */
 			if (swap_buf && face_data) {
 				memcpy(swap_buf, face_data, size);
 				gl_swap_rb_bgra(swap_buf, swap_buf, (size_t)size / 4);
@@ -65,8 +65,8 @@ bool gl_init_face(GLenum target, GLenum type, uint32_t num_levels, GLenum format
 #endif
 			glTexImage2D(target, i, internal_format, width, height, 0, format, type, face_data);
 #if defined(__ANDROID__)
-			/* GLES bring-up 专用：桌面能过的参数组合在 ES 下可能直接 INVALID_OPERATION，
-			 * 不打参数只能瞎猜。glGetError 会清标志，所以这里顺手取代 gl_success。 */
+			/* GLES bring-up  ES  INVALID_OPERATION
+			 * glGetError  gl_success */
 			const GLenum tex_err = glGetError();
 			if (tex_err != GL_NO_ERROR) {
 				GLint unpbd = 0;
@@ -145,9 +145,9 @@ bool gl_copy_texture(struct gs_device *device, struct gs_texture *dst, uint32_t 
 	bool success = false;
 
 #if defined(__ANDROID__)
-	/* gl_init_extensions 在 GLES 上只会赋 COPY_TYPE_FBO_BLIT，另外两条分支不可达；
-	 * 而且 glCopyImageSubData/glCopyImageSubDataNV 这两个符号 GLES 头里根本没有
-	 * （glad2 给 ES 的同名扩展生成的是 glCopyImageSubDataEXT），所以连编译都不能参与。 */
+	/* gl_init_extensions  GLES  COPY_TYPE_FBO_BLIT
+	 *  glCopyImageSubData/glCopyImageSubDataNV  GLES
+	 * glad2  ES  glCopyImageSubDataEXT */
 	if (device->copy_type == COPY_TYPE_FBO_BLIT) {
 #else
 	if (device->copy_type == COPY_TYPE_ARB) {

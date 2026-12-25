@@ -1,13 +1,13 @@
 #!/bin/bash
-# Android 依赖交叉编译（在 WSL2 Ubuntu 内运行）
+# Android  WSL2 Ubuntu
 #
-#   ./build.sh --list                       查看依赖与批次
-#   ./build.sh arm64-v8a                    构建全部依赖
-#   ./build.sh arm64-v8a core               构建某个批次
-#   ./build.sh arm64-v8a jansson ffmpeg     构建指定依赖
-#   ./build.sh arm64-v8a core --clean       强制重做
+# ./build.sh --list
+# ./build.sh arm64-v8a
+# ./build.sh arm64-v8a core
+# ./build.sh arm64-v8a jansson ffmpeg
+# ./build.sh arm64-v8a core --clean
 #
-# 产物：<此目录>/prebuilt/<abi>/{include,lib,...}
+# <>/prebuilt/<abi>/{include,lib,...}
 set -uo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -30,7 +30,7 @@ case "${1:-}" in
     if [ "${1:-}" = "--list" ]; then
       echo "NDK=$NDK  API=$API  JOBS=$JOBS"
       for b in $DEP_BATCHES; do
-        echo "[批次 $b]"
+        echo "[ $b]"
         for d in $(batch_deps "$b"); do
           printf '   %-10s %-10s\n' "$d" "$(dep_version "$d")"
         done
@@ -45,12 +45,12 @@ case "$ABI" in
   arm64-v8a) TRIPLE=aarch64-linux-android; ARCH_EXPECT='AArch64' ;;
   x86_64)    TRIPLE=x86_64-linux-android;  ARCH_EXPECT='Advanced Micro Devices X86-64' ;;
   armeabi-v7a) TRIPLE=arm-linux-androideabi; ARCH_EXPECT='ARM' ;;
-  *) echo "不支持的 ABI: $ABI (arm64-v8a | x86_64)" >&2; exit 1 ;;
+  *) echo "ABI: $ABI (arm64-v8a | x86_64)" >&2; exit 1 ;;
 esac
 
 TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/$HOST_TAG"
 SYSROOT="$TOOLCHAIN/sysroot"
-[ -d "$SYSROOT" ] || { echo "FATAL: NDK sysroot 不存在：$SYSROOT" >&2; exit 1; }
+[ -d "$SYSROOT" ] || { echo "FATAL: NDK sysroot $SYSROOT" >&2; exit 1; }
 
 export ABI TRIPLE TOOLCHAIN SYSROOT
 export CC="$TOOLCHAIN/bin/${TRIPLE}${API}-clang"
@@ -63,7 +63,7 @@ export NM="$TOOLCHAIN/bin/llvm-nm"
 export OBJCOPY="$TOOLCHAIN/bin/llvm-objcopy"
 export OBJDUMP="$TOOLCHAIN/bin/llvm-objdump"
 export LD="$TOOLCHAIN/bin/ld.lld"
-# NDK 30 无 ${TRIPLE}-strings，x264 的 endian test 会因找不到 strings 而失败
+# NDK 30  ${TRIPLE}-stringsx264  endian test  strings
 export STRINGS="$TOOLCHAIN/bin/llvm-strings"
 
 PREFIX="$WORK/prefix/$ABI"
@@ -72,7 +72,7 @@ EXPORT="$HERE/prebuilt/$ABI"
 mkdir -p "$PREFIX" "$STATE" "$WORK/src" "$EXPORT"
 export PREFIX
 
-# 解析依赖列表
+
 CLEAN=0
 TARGETS=""
 for a in "$@"; do
@@ -91,30 +91,30 @@ _extract() {
   local dep=$1
   local fn
   fn=$(ls "$HERE"/src/${dep}-*-* 2>/dev/null | head -1)
-  [ -n "$fn" ] || { echo "   ! 缺少源码包：src/$dep-*（先运行 fetch.sh）"; return 1; }
+  [ -n "$fn" ] || { echo "! src/$dep-* fetch.sh"; return 1; }
   local d="$WORK/src/$ABI/$dep"
   if [ -d "$d" ] && [ -n "$(ls -A "$d" 2>/dev/null)" ]; then
     return 0
   fi
-  echo "   解压 $(basename "$fn")"
+  echo "$(basename"$fn")"
   rm -rf "$d"; mkdir -p "$d"
-  tar -xf "$fn" -C "$d" --strip-components=1 || { echo "   ! 解压失败"; return 1; }
+  tar -xf "$fn" -C "$d" --strip-components=1 || { echo "!"; return 1; }
 }
 
 export_to_windows() {
-  echo "   -> 同步到 $EXPORT"
+  echo "->  $EXPORT"
   mkdir -p "$EXPORT"
   ( cd "$PREFIX" && tar -cf - . ) | ( cd "$EXPORT" && tar -xf - ) \
-    || echo "   ! 同步失败（Windows 侧 prebuilt 可能不完整）"
+    || echo "! Windows  prebuilt"
   _relocate_cmake_package "$EXPORT"
 }
 
-# 依赖是装在 $PREFIX（Linux 路径）下的，CMake 导出的 *Targets.cmake 会把某些
-# 绝对路径原样写进去 —— 实测 libCURL 的 INTERFACE_LINK_LIBRARIES 里就是
-# /home/bbpcs/deps-work/prefix/<abi>/lib/libmbedtls.a。WSL 里 configure 能解析，
-# Windows 侧 configure 会把它当成 ninja 依赖直接报 missing and no known rule to make it。
-# *Targets.cmake 自己定义了 _IMPORT_PREFIX（由本文件位置回溯三级得到包根目录），
-# 换成它之后同一份包在两个宿主上都能用。
+# $PREFIXLinux CMake  *Targets.cmake
+# libCURL  INTERFACE_LINK_LIBRARIES
+# /home/bbpcs/deps-work/prefix/<abi>/lib/libmbedtls.aWSL  configure
+# Windows  configure  ninja  missing and no known rule to make it
+# *Targets.cmake  _IMPORT_PREFIX
+
 _relocate_cmake_package() {
   local root="$1" n
   [ -d "$root/lib/cmake" ] || return 0
@@ -123,12 +123,12 @@ _relocate_cmake_package() {
   grep -rl -- "$PREFIX" "$root/lib/cmake" "$root/share/cmake" 2>/dev/null |
     while read -r f; do
       sed -i "s|$PREFIX|\${_IMPORT_PREFIX}|g" "$f"
-      echo "   ~ 已重定位 $f"
+      echo "~  $f"
     done
 }
 
-# 交叉编译常见的坑：源码树被别的 ABI 复用，陈旧 .o 直接进包，而构建仍然报成功。
-# 因此每个依赖构建完都要核对 $PREFIX 下所有静态库的目标架构。
+# ABI  .o
+# $PREFIX
 _audit_arch() {
   local f m bad=0
   for f in "$PREFIX"/lib/*.a "$PREFIX"/lib/*/*.a; do
@@ -136,7 +136,7 @@ _audit_arch() {
     m=$(readelf -h "$f" 2>/dev/null |
         sed -n 's/^[[:space:]]*Machine:[[:space:]]*\(.*\)[[:space:]]*$/\1/p' | sort -u)
     if [ "$m" != "$ARCH_EXPECT" ]; then
-      echo "   ! 架构不符：$(basename "$f") => [$m]"
+      echo "! $(basename"$f") => [$m]"
       bad=1
     fi
   done
@@ -148,35 +148,35 @@ BUILT=0
 for dep in $TARGETS; do
   fn="build_$(echo "$dep" | tr '-' '_')"
   if ! declare -f "$fn" >/dev/null; then
-    echo "[$dep] 无构建定义（函数 $fn 未定义），跳过"; FAILED="$FAILED $dep"; continue
+    echo "[$dep]  $fn"; FAILED="$FAILED $dep"; continue
   fi
   stamp="$STATE/$dep.done"
   if [ "$CLEAN" = 0 ] && [ -f "$stamp" ]; then
-    echo "[$dep] 已完成，跳过（--clean 可重做）"
+    echo "[$dep] --clean"
     continue
   fi
   echo "==================================================="
-  echo "[$dep $(dep_version "$dep")] ABI=$ABI 开始构建"
+  echo "[$dep $(dep_version "$dep")] ABI=$ABI"
   _extract "$dep" || { FAILED="$FAILED $dep"; continue; }
   start=$(date +%s)
   if ( set -e; "$fn" ); then
     if ! _audit_arch; then
-      echo "[$dep] 架构校验失败（$ABI 的产物里混进了别的架构），需 --clean 重做"
+      echo "[$dep] $ABI  --clean"
       FAILED="$FAILED $dep"
       continue
     fi
     dur=$(( $(date +%s) - start ))
     touch "$stamp"
-    echo "[$dep] 成功（${dur}s）"
+    echo "[$dep] ${dur}s"
     BUILT=$((BUILT+1))
     export_to_windows
   else
-    echo "[$dep] 失败"
+    echo "[$dep]"
     FAILED="$FAILED $dep"
   fi
 done
 
 echo "==================================================="
-echo "本次成功构建 $BUILT 个；失败:${FAILED:- 无}"
+echo "$BUILT :${FAILED:- }"
 [ -n "$FAILED" ] && exit 1
 exit 0

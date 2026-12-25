@@ -1,16 +1,16 @@
 /******************************************************************************
-    Android EGL + OpenGL ES 平台后端（libobs-opengl 的 gl-nix.c / gl-windows.c 对应物）
+    Android EGL + OpenGL ES （libobs-opengl  gl-nix.c / gl-windows.c ）
 
-    设计要点：
-    1. EGL 直接用 NDK 的 <EGL/egl.h> 并链 libEGL，不走 glad —— glad 的 egl.h 自带一份
-       EGL 类型定义，和 sysroot 的冲突（C99 下重复 typedef 是错误）。只有 GLES 的函数
-       指针需要 glad 加载，因为 libobs-opengl 其余文件都通过 glad 调用 GL。
-    2. 窗口面是 ANativeWindow*（由 gs_init_data.window.surface 传进来）。
-    3. 创建时无窗口：先建一个 1x1 pbuffer 让上下文能 current，这样 obs_reset_video()
-       + 离屏渲染（里程碑 M2）不依赖任何 Java/Qt 窗口。
-    4. Linux 的 dmabuf / syncobj / X11 pixmap 一套在 Android 上没有对应物，一律提供
-       "不支持"实现 —— libobs 的 graphics-imports.c 里那批 GRAPHICS_IMPORT 因为
-       __linux__ 也被 NDK 定义而仍然会导入，缺符号会导致 graphics 模块加载直接失败。
+    ：
+    1. EGL  NDK  <EGL/egl.h>  libEGL， glad —— glad  egl.h
+       EGL ， sysroot （C99  typedef ） GLES
+        glad ， libobs-opengl  glad  GL
+    2.  ANativeWindow*（ gs_init_data.window.surface ）
+    3. ： 1x1 pbuffer  current， obs_reset_video()
+       + （ M2） Java/Qt
+    4. Linux  dmabuf / syncobj / X11 pixmap  Android ，
+       "English text" —— libobs  graphics-imports.c  GRAPHICS_IMPORT
+       __linux__  NDK ， graphics
 ******************************************************************************/
 
 #include <dlfcn.h>
@@ -25,13 +25,13 @@
 
 #include <glad/glad.h>
 
-/* GL 函数指针解析：eglGetProcAddress 覆盖所有当前 client API 的函数（含核心 GLES），
- * 个别驱动对非扩展函数返回 NULL，再退回 dlsym(RTLD_DEFAULT) —— 我们确实链了
- * libGLESv2/GLESv3，符号在进程里是可见的。
+/* GL eglGetProcAddress  client API  GLES
+ *  NULL dlsym(RTLD_DEFAULT)
+ * libGLESv2/GLESv3
  *
- * 返回类型是 GLADapiproc（void(*)(void)）而不是更顺手的 void*：glad 2.0.8 把
- * GLADloadfunc 定义成 "GLADapiproc (*)(const char *)"，签名不符会被
- * -Wincompatible-function-pointer-types + -Werror 直接拒掉。 */
+ *  GLADapiprocvoid(*)(void) void*glad 2.0.8
+ * GLADloadfunc  "GLADapiproc (*)(const char *)"
+ * -Wincompatible-function-pointer-types + -Werror  */
 static GLADapiproc get_proc_address(const char *name)
 {
 	void *addr = (void *)(intptr_t)eglGetProcAddress(name);
@@ -89,9 +89,9 @@ static const char *egl_error_str(void)
 	}
 }
 
-/* RGBA8 + depth24 + stencil8，和 OBS 桌面端 gs_init_data 的默认请求一致
- * （GS_ZSDEPTH_24_STENCIL8）。EGL_BUFFER_SIZE 不设 32 而靠 RGBA 各 8 隐式确定，
- * 避免部分驱动因为 alpha 位数推断不同而筛不出 config。 */
+/* RGBA8 + depth24 + stencil8 OBS  gs_init_data
+ * GS_ZSDEPTH_24_STENCIL8EGL_BUFFER_SIZE  32  RGBA  8
+ *  alpha  config */
 static const EGLint config_attribs[] = {
 	EGL_SURFACE_TYPE, EGL_WINDOW_BIT | EGL_PBUFFER_BIT,
 	EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT,
@@ -106,16 +106,16 @@ static const EGLint config_attribs[] = {
 
 static const EGLint pbuffer_attribs[] = {EGL_WIDTH, 1, EGL_HEIGHT, 1, EGL_NONE};
 
-/* sRGB 编码要在**建窗口面时**要（EGL_KHR_gl_colorspace 把 EGL_GL_COLORSPACE 定义为
- * eglCreateWindowSurface 的 surface attrib），不是 config 选择属性 —— 把它塞进
- * eglChooseConfig 会被驱动以 EGL_BAD_ATTRIBUTE 整体拒绝（真机实测：88 档 config 的
- * EGL_GL_COLORSPACE 查询全部"属性不支持"，sRGB 请求筛到 0 个，100% 落空）。
- * 所以这里只在 init 时探一次扩展存在性，真正的请求在 gl_platform_init_swapchain。 */
+/* sRGB ****EGL_KHR_gl_colorspace  EGL_GL_COLORSPACE
+ * eglCreateWindowSurface  surface attrib config
+ * eglChooseConfig  EGL_BAD_ATTRIBUTE 88  config
+ * EGL_GL_COLORSPACE "English text"sRGB  0 100%
+ *  init  gl_platform_init_swapchain */
 
-/* 先试 3.1（OBS 的 effect 语法要用 image2DArray 等 3.1 特性之外的东西不多，但
- * gl_VertexID/instancing 需要 3.0+），失败退 3.0。EGL_CONTEXT_MINOR_VERSION_KHR
- * 来自 EGL_KHR_create_context，Android 上普遍支持；不支持时 EGL_BAD_ATTRIBUTE，
- * 由 fallback 分支兜住。 */
+/*  3.1OBS  effect  image2DArray  3.1
+ * gl_VertexID/instancing  3.0+ 3.0EGL_CONTEXT_MINOR_VERSION_KHR
+ *  EGL_KHR_create_contextAndroid  EGL_BAD_ATTRIBUTE
+ *  fallback  */
 static bool create_context(struct gl_platform *plat, int minor)
 {
 	EGLint attribs[] = {EGL_CONTEXT_CLIENT_VERSION, 3, EGL_CONTEXT_MINOR_VERSION_KHR, minor, EGL_NONE};
@@ -156,13 +156,13 @@ static bool gl_init_platform_egl(struct gl_platform *plat)
 
 	blog(LOG_INFO, "EGL %d.%d initialized", major, minor);
 
-	/* EGL_KHR_gl_colorspace 存在与否决定建窗口面时能不能要 sRGB 编码（请求动作在
-	 * gl_platform_init_swapchain）。不支持不是失败：预览会偏暗（实测 #d1d1d1 画成 R162），
-	 * 但离屏链路（录制/推流走 internal format 为 sRGB 的附件）不受影响。 */
+	/* EGL_KHR_gl_colorspace  sRGB
+	 * gl_platform_init_swapchain #d1d1d1  R162
+	 * / internal format  sRGB  */
 	const char *exts = eglQueryString(plat->display, EGL_EXTENSIONS);
 	plat->has_gl_colorspace = exts && strstr(exts, "EGL_KHR_gl_colorspace");
 	blog(LOG_INFO, "EGL_KHR_gl_colorspace：%s",
-	     plat->has_gl_colorspace ? "支持，窗口面将请求 sRGB 编码" : "不支持，窗口面只能是线性（预览会偏暗）");
+	     plat->has_gl_colorspace ? "sRGB" : "English text");
 
 	if (!eglChooseConfig(plat->display, config_attribs, &plat->config, 1, &num_config) || num_config < 1) {
 		blog(LOG_ERROR, "eglChooseConfig found no matching config (%d): %s", num_config, egl_error_str());
@@ -187,7 +187,7 @@ struct gl_platform *gl_platform_create(gs_device_t *device, uint32_t adapter)
 
 	UNUSED_PARAMETER(adapter);
 
-	/* device->plat 要在 gl_init_extensions 之前可读，后者会写 device->copy_type */
+	/* device->plat  gl_init_extensions  device->copy_type */
 	device->plat = plat;
 
 	if (!gl_init_platform_egl(plat))
@@ -237,8 +237,8 @@ struct gl_windowinfo *gl_windowinfo_create(const struct gs_init_data *info)
 {
 	struct gl_windowinfo *wi = bzalloc(sizeof(struct gl_windowinfo));
 
-	/* 所有权：swapchain 持有 ANativeWindow 的一个引用，由 shell 侧
-	 * ANativeWindow_fromSurface 交出，这里在 destroy 时释放。 */
+	/* swapchain  ANativeWindow  shell
+	 * ANativeWindow_fromSurface  destroy  */
 	wi->window = (ANativeWindow *)info->window.surface;
 	if (wi->window)
 		ANativeWindow_acquire(wi->window);
@@ -272,14 +272,14 @@ bool gl_platform_init_swapchain(struct gs_swap_chain *swap)
 		return false;
 	}
 
-	/* 窗口面的编码属性（线性/sRGB）在建面这一刻定死：它决定 SurfaceFlinger 按什么解释
-	 * 这块缓冲，也决定 GL_FRAMEBUFFER_SRGB 对默认帧缓冲是否生效。驱动拒绝 sRGB 面时
-	 * 退回无 attrib 的建法（线性面，预览偏暗但功能不受影响）。 */
+	/* /sRGB SurfaceFlinger
+	 *  GL_FRAMEBUFFER_SRGB  sRGB
+	 *  attrib  */
 	if (plat->has_gl_colorspace) {
 		static const EGLint srgb_attribs[] = {EGL_GL_COLORSPACE_KHR, EGL_GL_COLORSPACE_SRGB_KHR, EGL_NONE};
 		swap->wi->surface = eglCreateWindowSurface(plat->display, plat->config, swap->wi->window, srgb_attribs);
 		if (swap->wi->surface == EGL_NO_SURFACE)
-			blog(LOG_WARNING, "sRGB 窗口面被驱动拒绝（%s），退回线性面", egl_error_str());
+			blog(LOG_WARNING, "sRGB %s", egl_error_str());
 	}
 	if (swap->wi->surface == EGL_NO_SURFACE)
 		swap->wi->surface = eglCreateWindowSurface(plat->display, plat->config, swap->wi->window, NULL);
@@ -288,15 +288,15 @@ bool gl_platform_init_swapchain(struct gs_swap_chain *swap)
 		return false;
 	}
 
-	/* 问的是**面**而不是 config：请求到了 sRGB config 也不保证驱动真把窗口面建成 sRGB，
-	 * 这一行才是"预览该不该变亮"的判据。措辞里**不再重复出现 0x3089 这个字面量**：
-	 * 上一版把 "(0x3089=sRGB)" 写在同一行，线性面也能被 grep 命中 ⇒ 判据假绿。 */
+	/* **** config sRGB config  sRGB
+	 * "English text"** 0x3089 **
+	 *  "(0x3089=sRGB)"  grep    */
 	if (eglQuerySurface(plat->display, swap->wi->surface, EGL_GL_COLORSPACE, &colorspace)) {
 		const bool srgb = (colorspace == EGL_GL_COLORSPACE_SRGB);
-		blog(LOG_INFO, "Android 窗口面色彩空间=0x%04x ⇒ %s", (unsigned)colorspace,
-		     srgb ? "sRGB，写入默认帧缓冲会硬件编码" : "线性，GL_FRAMEBUFFER_SRGB 对它空转（预览会偏暗）");
+		blog(LOG_INFO, "Android =0x%04x  %s", (unsigned)colorspace,
+		     srgb ? "sRGB" : "GL_FRAMEBUFFER_SRGB");
 	} else {
-		blog(LOG_INFO, "Android 窗口面色彩空间查不到: %s", egl_error_str());
+		blog(LOG_INFO, "Android : %s", egl_error_str());
 	}
 
 	return true;
@@ -319,8 +319,8 @@ void gl_getclientsize(const struct gs_swap_chain *swap, uint32_t *width, uint32_
 	ANativeWindow *window = swap->wi->window;
 	EGLint w = 0, h = 0;
 
-	/* 优先问 EGL：窗口旋转/resize 后 EGL 侧的尺寸才是渲染真正用的那个。
-	 * 没有窗口面时回落到 ANativeWindow 的固有尺寸。 */
+	/*  EGL/resize  EGL
+	 *  ANativeWindow  */
 	if (swap->wi->surface != EGL_NO_SURFACE && eglQuerySurface(plat->display, swap->wi->surface, EGL_WIDTH, &w) &&
 	    eglQuerySurface(plat->display, swap->wi->surface, EGL_HEIGHT, &h)) {
 		*width = (uint32_t)w;
@@ -338,7 +338,7 @@ void gl_getclientsize(const struct gs_swap_chain *swap, uint32_t *width, uint32_
 	*height = swap->info.cy;
 }
 
-/* ANativeWindow 尺寸变化时 EGL 自动跟上，不需要像 X11 那样 configure window。 */
+/* ANativeWindow  EGL  X11  configure window */
 void gl_update(gs_device_t *device)
 {
 	UNUSED_PARAMETER(device);
@@ -408,7 +408,7 @@ bool device_enum_adapters(gs_device_t *device, bool (*callback)(void *param, con
 {
 	UNUSED_PARAMETER(device);
 
-	/* EGL 在 Android 上只暴露一个 GPU（平台实现决定），没有枚举多显卡的接口。 */
+	/* EGL  Android  GPU */
 	return callback(param, "EGL Default Display", 0);
 }
 
@@ -425,16 +425,16 @@ bool device_shared_texture_available(void)
 }
 
 /* ------------------------------------------------------------------------- *
- * 下面是 Linux 专有零拷贝路径在 Android 上的"不支持"实现。
+ *  Linux  Android "English text"
  *
- * 为什么必须写：libobs/graphics/graphics-imports.c 用
+ * libobs/graphics/graphics-imports.c
  *   #elif defined(__linux__) || defined(__FreeBSD__) || defined(__DragonFly__)
- * 决定导入这批符号，而 NDK clang 同样定义 __linux__，所以 Android 也会走这一支。
- * GRAPHICS_IMPORT 找不到符号会把 success 置 false，整个 graphics 模块加载失败 ——
- * 表现是 gs_create 莫名报错，很难往这儿查。
+ *  NDK clang  __linux__ Android
+ * GRAPHICS_IMPORT  success  false graphics
+ *  gs_create
  *
- * 真正的 Android 零拷贝是 AHardwareBuffer + GL_OES_EGL_image_external，属于阶段 3
- * （相机/屏幕采集）的活，到时候另开函数，不要把这些名字复用掉。
+ *  Android  AHardwareBuffer + GL_OES_EGL_image_external 3
+ * /
  * ------------------------------------------------------------------------- */
 
 gs_texture_t *device_texture_create_from_dmabuf(gs_device_t *device, unsigned int width, unsigned int height,

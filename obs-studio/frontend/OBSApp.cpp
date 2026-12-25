@@ -48,18 +48,18 @@
 #endif
 
 #ifdef __ANDROID__
-#include "widgets/OBSAndroidDisplay.hpp" // 3-3 模态遮挡：obsAndroidDisplaySetVisible
-#include "widgets/OBSAndroidPath.hpp" // 3-4：openUrl(本地路径) 的 Android 替代
-#include <QAbstractScrollArea> // 3-4 触摸：长按坐标要按 viewport 系给（itemAt/exec 都吃这个系）
-#include <QComboBox> // P-8 触摸：组合框弹层探针要认出按下落在的是不是 QComboBox
-#include <QContextMenuEvent> // 3-4 触摸：长按合成右键
-#include <QGestureEvent> // P-8 探针：认出 TapAndHold 手势
+#include "widgets/OBSAndroidDisplay.hpp" // 3-3 obsAndroidDisplaySetVisible
+#include "widgets/OBSAndroidPath.hpp" // 3-4openUrl()  Android
+#include <QAbstractScrollArea> // 3-4  viewport itemAt/exec
+#include <QComboBox> // P-8  QComboBox
+#include <QContextMenuEvent> // 3-4
+#include <QGestureEvent> // P-8  TapAndHold
 #include <QElapsedTimer>
 #include <QTimer>
 #include <android/log.h>
-// P-1 装载轨迹：APK 不是 debuggable，blog() 只进日志文件不进 logcat，实测看不看得到全靠这条。
+// P-1 APK  debuggableblog()  logcat
 #define P1LOG(...) __android_log_print(ANDROID_LOG_INFO, "P1-LOAD", __VA_ARGS__)
-#include <android-plugin-modules.h> // 构建期由 plugins/ 白名单生成
+#include <android-plugin-modules.h> // plugins/
 #endif
 
 #include <chrono>
@@ -110,11 +110,11 @@ UncleanLaunchAction handleUncleanShutdown(bool enableCrashUpload)
 	blog(LOG_WARNING, "Crash or unclean shutdown detected");
 
 #ifdef __ANDROID__
-	/* 永久分支（P-3 定案，不进回退清单）：Android 上进程被系统随时回收是常态，"没留干净退出标记"
-	   不能当成崩溃证据 ⇒ 这个模态框会在几乎每次自主启动时挡住主窗口。这里不弹框，直接按"正常启动"
-	   返回（launchAction 默认 useSafeMode=false、sendCrashReport=false）。
-	   注：早期理由里还有一句"阶段 4 前无插件可禁用、safe mode 无意义"，那条已随白名单推进失效 ——
-	   留着这分支靠的是上面那条平台事实，不是阶段进度。 */
+	/* P-3 Android "English text"
+	    ⇒ ，"English text"
+	   （launchAction  useSafeMode=falsesendCrashReport=false）
+	   ："4 safe mode"， ——
+	   ， */
 	blog(LOG_WARNING, "Android: unclean-shutdown marker is meaningless; launching normally");
 	Q_UNUSED(enableCrashUpload);
 #else
@@ -933,26 +933,26 @@ std::vector<UpdateBranch> OBSApp::GetBranches()
 }
 
 #ifdef __ANDROID__
-/* Android 触摸/按键补齐。两件事性质相同 —— 平台把事件送进来了，但 OBS 那套桌面语义没人接 ——
- * 所以合在一个 app 级事件过滤器里：
- * ① 3-4 长按 = 右键。Android 上 Qt 把触摸转成鼠标事件（实测长按 1.2 s 只把列表项选中了，
- * 不出上下文菜单 —— TapAndHold 手势在 QWidget 这条路上没人接），而 OBS 的场景/源/混音器菜单
- * 全挂在 customContextMenuRequested 上，没有右键就永远点不出来。
- * 不拦原始事件：按下照常发给控件（选中、滚动行为都不变），只是同时起一个计时器；到点还没松手
- * 也没滑出阈值，就照 Qt 处理 Key_Menu 的做法，给"最近的声明了上下文菜单策略的祖先控件"送一条
- * QContextMenuEvent(Mouse)。触发后的那次松手**只在真的弹起了菜单时**吞掉（免得给列表补一次"点击"）；
- * 什么都没弹就照常交回控件 —— 否则长按等于把按钮的 clicked 吃掉，见 fire() 的返回值注释。
- * ② 返回键 = Escape，见下面 KeyPress 那一格（build 74）。
- * 不用 Q_OBJECT：只要 eventFilter 虚函数 + 成员 QTimer，省掉一次 moc。 */
+/* Android /   OBS
+ *  app
+ *  3-4  = Android  Qt  1.2 s
+ *   TapAndHold  QWidget  OBS //
+ *  customContextMenuRequested
+ *
+ *  Qt  Key_Menu "English text"
+ * QContextMenuEvent(Mouse)****"English text"
+ *    clicked  fire()
+ *   = Escape KeyPress build 74
+ *  Q_OBJECT eventFilter  +  QTimer moc */
 class AndroidInputFilter : public QObject {
 public:
 	explicit AndroidInputFilter(QObject *parent = nullptr) : QObject(parent)
 	{
 		timer.setSingleShot(true);
-		/* 到点只是"长按到位"，不当场弹菜单 —— OBS 的上下文菜单结尾是阻塞的 popup.exec()，
-		 * 手指还按着的时候弹出去，会被随后那发 touch 当成"点在菜单外"立刻 dismiss
-		 * （2026-09-05 20:36 实测：sendEvent 同毫秒返回，一句 setVisible(false) 都没有）。
-		 * 真正的弹出发放延到松手那一刻。 */
+		/* "English text"  OBS  popup.exec()
+		 *  touch "English text" dismiss
+		 * 2026-09-05 20:36 sendEvent  setVisible(false)
+		 *  */
 		connect(&timer, &QTimer::timeout, this, [this] { armed = true; });
 	}
 
@@ -963,58 +963,58 @@ protected:
 			return false;
 
 		switch (ev->type()) {
-		/* Android 的返回键 = Escape。这一条是"先量再修"量出来的，而且**推翻了动手前的猜测**：
-		 * BACK 不是没送进 Qt —— build 73 实测（`.qoder/back-measure.sh`、留档 `.qoder/backprobe/`）
-		 * 它以 QEvent::KeyPress、key=Qt::Key_Back(0x1000061，qnamespace.h:855)、nativeVirtualKey=0
-		 * 正常进来，沿焦点链一路传播到底没人接（主界面那一拍 6 个控件各打一行、投影仪那一拍只到
-		 * OBSProjector），而**同一个窗**上紧接着发 ESCAPE(111)=Qt::Key_Escape(0x1000000) 就被
-		 * OBSProjector.cpp:63 那条 QAction 接走并关掉了窗 ⇒ 缺的只有"翻译"这一环：前端全树对
-		 * Qt::Key_Back 零处理（grep frontend/ 命中 0）。
-		 * 为什么换成 Escape 而不是直接 close()/reject()：投影仪的关闭链是
-		 * EscapeTriggered → OBSBasic::DeleteProjector（键盘 :65 与触摸菜单 :310 两条路都走它），
-		 * 自己 close() 会绕过它；而根界面上浮动 dock 之类也是顶层窗，close() 会把它直接收掉。
-		 * 送 Escape 就等于把"桌面上按 Escape 会发生什么"原样搬过来：QDialog 靠 app_event_filter:266
-		 * 放行 + 它自己的 keyPressEvent reject，投影仪/Multiview 靠那条快捷键。 */
+		/* Android  = Escape"English text"****
+		 * BACK  Qt  build 73 `.qoder/back-measure.sh` `.qoder/backprobe/`
+		 *  QEvent::KeyPresskey=Qt::Key_Back(0x1000061qnamespace.h:855)nativeVirtualKey=0
+		 *  6
+		 * OBSProjector**** ESCAPE(111)=Qt::Key_Escape(0x1000000)
+		 * OBSProjector.cpp:63  QAction   "English text"
+		 * Qt::Key_Back grep frontend/  0
+		 *  Escape  close()/reject()
+		 * EscapeTriggered  OBSBasic::DeleteProjector :65  :310
+		 *  close()  dock close()
+		 *  Escape "Escape"QDialog  app_event_filter:266
+		 *  +  keyPressEvent reject/Multiview  */
 		case QEvent::KeyPress: {
 			QKeyEvent *ke = static_cast<QKeyEvent *>(ev);
 			if (ke->key() != Qt::Key_Back)
 				break;
-			/* 菜单/popup 立着时 Qt 自己就把它撤了（09-07 00:26 实测 BACK 能关 popup 菜单），不抢。 */
+			/* /popup  Qt 09-07 00:26  BACK  popup  */
 			if (QApplication::activePopupWidget())
 				break;
 			QWidget *top = static_cast<QWidget *>(watched)->window();
-			/* 焦点还在根界面上 ⇒ BACK 留给 Android。今天它在主界面上什么都不做（01:39 实测
-			 * pid 不变、chrome 仍 39,42,51），"退回后台"是另一笔账，不混进这一条里改。 */
+			/*   BACK  Android01:39
+			 * pid chrome  39,42,51"English text" */
 			if (top == static_cast<OBSApp *>(qApp)->GetMainWindow())
 				break;
 			backEaten = true;
 			QKeyEvent esc(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
 			QApplication::sendEvent(top, &esc);
-			obsAndroidDisplayLog("BACK→Escape：%s（模态=%d 送出后 accepted=%d）", top->metaObject()->className(),
+			obsAndroidDisplayLog("BACKEscape%s=%d  accepted=%d", top->metaObject()->className(),
 					     (int)top->isModal(), (int)esc.isAccepted());
 			return true;
 		}
 		case QEvent::KeyRelease:
-			/* 按下那拍已经当成 Escape 用掉了；留着这次松手只会再走一遍"BACK 没人处理"。 */
+			/*  Escape "BACK" */
 			if (backEaten && static_cast<QKeyEvent *>(ev)->key() == Qt::Key_Back) {
 				backEaten = false;
 				return true;
 			}
 			break;
-		/* ===== P-8 探针（先量再修）：组合框弹层在合成触摸下打不开 ==================================
-		 * 要分开的两种长相，在截图上是同一张脸（都是"两秒后屏上没有弹层"）：
-		 *   A 从未 Show ⇒ `QComboBox::mousePressEvent` 里那条 `d->popup()` 根本没跑到（事件没进来 / 被手势
-		 *     判走 / 落点不是那个控件）；
-		 *   B Show 了又立刻 Hide ⇒ 弹层立起来又被打死，看 Hide 隔了多少毫秒、松手落在谁身上。
-		 * 四行各管一环：P8-PRESS（按下落到谁、是不是 QComboBox）、P8-G（有没有被判成 TapAndHold 手势）、
-		 * P8-W（顶层窗 Show/Hide/Close/Expose 与几何）、P8-REL（松手时谁是 activePopupWidget）。
-		 * 前缀一律 ASCII —— 设备端 grep 中文不可靠（仪器账第 7 次）。 */
+		/* ===== P-8  ==================================
+		 * "English text"
+		 *   A  Show  `QComboBox::mousePressEvent`  `d->popup()`  /
+		 *      /
+		 *   B Show  Hide   Hide
+		 * P8-PRESS QComboBoxP8-G TapAndHold
+		 * P8-W Show/Hide/Close/Expose P8-REL activePopupWidget
+		 *  ASCII   grep  7  */
 		case QEvent::Show:
 		case QEvent::Hide:
 		case QEvent::Close:
 		case QEvent::Expose: {
 			QWidget *pw = static_cast<QWidget *>(watched);
-			/* 主窗不进这条：它的 Expose 每轮都来，会把上面几行淹掉。 */
+			/*  Expose  */
 			if (!pw->isWindow() || pw == static_cast<OBSApp *>(qApp)->GetMainWindow())
 				break;
 			const Qt::WindowFlags flags = pw->windowFlags();
@@ -1050,20 +1050,20 @@ protected:
 			QMouseEvent *me = static_cast<QMouseEvent *>(ev);
 			if (me->button() != Qt::LeftButton)
 				break;
-			/* P-8 修法 v3（组合框）。b83 实测（.qoder/p8-b83/p8.txt）：弹层从来不是"打不开"，
-			 * 而是"开在松手之前的 1 ms 里、又被这发松手关掉"——
-			 *   41.811 PRESS→QComboBox「simpleOutRecFormat」 / 41.815 SHOW→QComboBoxPrivateContainer
-			 *   / 41.816 REL（落到主窗那个 QWidget）+ HIDE，**同一毫秒**。
-			 * 同一处按满 400 ms（G2）弹层就活得好好的，截图 G2-combo.png 里两档混合容器都立着
-			 * ⇒ 弹层本身能建、能画、能收后续点击，坏的只有"这发太快的松手"：
-			 *   `QComboBoxPrivateContainer::eventFilter` 对落在弹层外的 MouseButtonRelease 一律 hidePopup，
-			 *   而 Android 上这发松手送到的是主窗的 widget，不是刚建出来的弹层。
-			 * ⇒ 最小干预：**不替 Qt 弹**（b83 证明 Qt 自己会弹），只记下"这发按下落在组合框上"，
-			 *   到松手那一刻再看弹层立没立着（见下面 release 分支）。
-			 * 为什么不在这里判定：v1 就是在这儿读 `activePopupWidget()` 想确认"弹起来了"，实测恒为 null
-			 *   （Qt 登记活动弹层要到下一轮事件循环，SHOW 行里的 act=0 是同一件事）⇒ 判定必须放到松手时。
-			 * 弹层已经立着时不记：那一下该由 Qt 的"点外面就关"收尾，不抢。
-			 * 长按那套（armed/timer）这里一并跳过：弹层刚立起来，再补一发合成右键只会把它按死。 */
+			/* P-8  v3b83 .qoder/p8-b83/p8.txt"English text"
+			 * "1 ms"
+			 *   41.811 PRESSQComboBoxsimpleOutRecFormat / 41.815 SHOWQComboBoxPrivateContainer
+			 *   / 41.816 REL QWidget+ HIDE****
+			 *  400 msG2 G2-combo.png
+			 *  "English text"
+			 *   `QComboBoxPrivateContainer::eventFilter`  MouseButtonRelease  hidePopup
+			 *    Android  widget
+			 *  ** Qt **b83  Qt "English text"
+			 *    release
+			 * v1  `activePopupWidget()` "English text" null
+			 *   Qt SHOW  act=0
+			 *  Qt "English text"
+			 * armed/timer */
 			if (QComboBox *cb = qobject_cast<QComboBox *>(pw)) {
 				if (!qApp->activePopupWidget())
 					comboPress = cb;
@@ -1078,7 +1078,7 @@ protected:
 		case QEvent::MouseMove: {
 			QMouseEvent *me = static_cast<QMouseEvent *>(ev);
 			if ((me->globalPosition().toPoint() - pressGlobal).manhattanLength() > MOVE_SLOP) {
-				timer.stop(); // 这是拖动/滚动，不是长按
+				timer.stop(); // /，
 				armed = false;
 			}
 			break;
@@ -1093,25 +1093,25 @@ protected:
 							     re->globalPosition().toPoint().x(), re->globalPosition().toPoint().y(),
 							     pop ? pop->metaObject()->className() : "none", int(comboPress != nullptr));
 			}
-			/* P-8 修法 v3（接上面 press 分支）：这发松手如果正好是"刚落在组合框上的那次按下"的尾巴、
-			 * 而此刻弹层确实立着，就把它吃掉 —— Qt 那条"松手落在弹层外 ⇒ hidePopup"收不到事件，弹层留住。
-			 * 判定放在这里（而不是按下时）是因为活动弹层要等下一轮事件循环才登记得上，见上面那段。
-			 * 指针一进分支就清 ⇒ 最多多吃一发，绝不会波及后面不相干的松手（拖滚动条那类）。 */
+			/* P-8  v3 press "English text"
+			 *   Qt "hidePopup"
+			 *
+			 *    */
 			if (comboPress) {
 				QWidget *pop = qApp->activePopupWidget();
 				comboPress = nullptr;
 				if (pop && pop->inherits("QComboBoxPrivateContainer")) {
-					obsAndroidDisplayLog("P8-EAT 吃掉这发松手：弹层=%s 立着", pop->metaObject()->className());
+					obsAndroidDisplayLog("P8-EAT =%s", pop->metaObject()->className());
 					return true;
 				}
 			}
 			timer.stop();
 			if (armed) {
 				armed = false;
-				/* 只有真的弹起了菜单才吞这发松手。吞的理由（对列表那类成立）：既不给它补一次
-				 * "点击"，也不让它以为按键还开着。但**没弹出任何东西的长按**本来就是"一次按得
-				 * 久一点的点击" —— 一律吞掉就把只有 `clicked` 一个入口的按钮判了死刑（转场 "+"：
-				 * 03:45 实测长按 1.2 s 三发全 `菜单立过=0`，而同一处一发 tap 就弹菜单）。 */
+				/*
+				 * "English text"****"
+				 * "`clicked`"+"
+				 * 03:45  1.2 s  `=0` tap  */
 				if (!fire())
 					return false;
 				return true;
@@ -1127,25 +1127,25 @@ private:
 	static constexpr int HOLD_MS = 500;
 	static constexpr int MOVE_SLOP = 24;
 
-	/* 返回值 = "这发长按真的立起过菜单吗"。松手分支要用（见 eventFilter 里 MouseButtonRelease
-	 * 那段）：立过才吞松手，没立就把它交回控件 —— 否则只有 `clicked` 一个入口的按钮
-	 * （转场 "+" 就是）在手指按久一点时变成"点了没反应"。03:45 实测：三条手势形态各长按 1.2 s，
-	 * `锚「transitionAdd」` 一次都没新增、`菜单立过=0`。三条出口各自量耗时 > 0 就算立过 ——
-	 * OBS 的菜单结尾是阻塞的 popup.exec()，同毫秒返回的那条路根本没弹东西。 */
+	/*  = "English text" eventFilter  MouseButtonRelease
+	 *    `clicked`
+	 *  "+" "English text"03:45  1.2 s
+	 * `transitionAdd` `=0` > 0
+	 * OBS  popup.exec() */
 	bool fire()
 	{
 		QWidget *w = target.data();
 		if (!w)
 			return false;
 
-		/* 按下事件落在的是 QAbstractScrollArea 的 viewport，而策略设在列表控件自己身上；
-		 * 往上找到那个声明了策略的祖先，pos 也按它的坐标系给 —— OBS 的 handler 里是 itemAt(pos)。
-		 * build 80 在这条向下的路之前先补一次**向下的几何落点**：04:42 实测预览区那发按下的接收者
-		 * 是**顶层窗自己**（`w「OBSBasic」1067x667+0+0 顶层=1`），而 `preview` 那条
-		 * `Qt::CustomContextMenu` 设在它**自己身上**（`forms/OBSBasic.ui:240`）—— 既不在 w 上、
-		 * 也不在 w 的祖先里 ⇒ 只往上爬永远找不到它。`childAt` 是纯几何的下钻（不看事件派发怎么
-		 * 选接收者），拿同一个 pressGlobal 在 w 的子树里再落一次点。**只在往下落空了之后才走老路**，
-		 * 且老路 `policyUp(w->parentWidget())` 与 build 79 逐字同形 ⇒ 现在绿着的那些腿一步没动。 */
+		/*  QAbstractScrollArea  viewport
+		 * pos   OBS  handler  itemAt(pos)
+		 * build 80 ****04:42
+		 * ****`wOBSBasic1067x667+0+0 =1` `preview`
+		 * `Qt::CustomContextMenu` ****`forms/OBSBasic.ui:240`  w
+		 *  w   `childAt`
+		 *  pressGlobal  w ****
+		 *  `policyUp(w->parentWidget())`  build 79    */
 		auto policyUp = [](QWidget *x) {
 			while (x) {
 				const Qt::ContextMenuPolicy policy = x->contextMenuPolicy();
@@ -1162,98 +1162,98 @@ private:
 		if (!menu)
 			menu = w;
 
-		/* 给 3-4 探针一个能 grep 的确定信号：光看"菜单有没有弹"分不清是长按没触发，
-		 * 还是触发了但那个控件压根没挂菜单。
-		 * 行尾那三个字段是 04:1x 之后加的：只有 className 时"接收=OBSBasic"这一格无法自证 ——
-		 * 预览中心那三个落点报的就是 OBSBasic，可落点明明在显示面自己的那个原生子窗（#7）里。
-		 * ⇒ 补 objectName（同一张 .ui 里独一份）、它在父系里的几何、它自己是不是顶层窗、
-		 *   以及它所属顶层窗的 objectName。**一律追加在行尾**，前面 `%s@(%d,%d) → %s` 那截不动 ——
-		 *   `.qoder/longpress-hit-probe.sh` 与 `menupos-probe.sh` 的正则都吃这个前缀。 */
+		/*  3-4  grep "English text"
+		 *
+		 *  04:1x  className "=OBSBasic"
+		 *  OBSBasic#7
+		 *   objectName .ui
+		 *    objectName**** `%s@(%d,%d)  %s`
+		 *   `.qoder/longpress-hit-probe.sh`  `menupos-probe.sh`  */
 		const QRect wGeo = w->geometry();
 		const QWidget *wWin = w->window();
-		obsAndroidDisplayLog("3-4 长按→右键：%s@(%d,%d) → %s %s〔w「%s」%dx%d+%d+%d 顶层=%d 属于「%s」〕",
+		obsAndroidDisplayLog("3-4 %s@(%d,%d)  %s %sw%s%dx%d+%d+%d =%d %s",
 				     w->metaObject()->className(), pressGlobal.x(), pressGlobal.y(),
 				     menu->metaObject()->className(),
-				     menu == w ? "（未找到菜单策略祖先，投给事件原点）" : "",
+				     menu == w ? "English text" : "",
 				     qUtf8Printable(w->objectName()), wGeo.width(), wGeo.height(), wGeo.x(),
 				     wGeo.y(), int(w->isWindow()), qUtf8Printable(wWin ? wWin->objectName() : QString()));
 
-		/* 单独一行、不动上面那个前缀：记下"向下的几何落点找到了谁、最后采用的是谁"。
-		 * 这一格是 build 80 那次改动唯一的判据来源 —— 没有它，"菜单起来了"和"菜单为什么
-		 * 起来了"在日志里是同一张脸。 */
-		const QString hitDesc = hit ? QStringLiteral("「%1」%2").arg(hit->objectName(),
+		/* "English text"
+		 *  build 80   "English text""
+		 * " */
+		const QString hitDesc = hit ? QStringLiteral("%1%2").arg(hit->objectName(),
 									     QString::fromUtf8(
 										     hit->metaObject()->className()))
-					    : QStringLiteral("空");
+					    : QStringLiteral("English text");
 		const QByteArray hitUtf8 = hitDesc.toUtf8();
 		const QByteArray tailUtf8 =
-			(menu == w ? QStringLiteral("（落点也没找到策略持有者）") : QString()).toUtf8();
-		obsAndroidDisplayLog("3-4 长按→下钻：childAt=%s 采用=「%s」%s", hitUtf8.constData(),
+			(menu == w ? QStringLiteral("English text") : QString()).toUtf8();
+		obsAndroidDisplayLog("3-4 childAt=%s =%s%s", hitUtf8.constData(),
 				     qUtf8Printable(menu->objectName()), tailUtf8.constData());
 
-		/* 坐标系：QAbstractScrollArea 那一类（SourceTree/SceneTree 都是）的
-		 * `customContextMenuRequested` 按 Qt 文档给的是 **viewport 系**坐标 —— OBS 的 handler 里
-		 * 就是 `itemAt(pos)`，而 `menu` 是带 2px 边框的外层控件。照外层算会整体偏一个边框宽：
-		 * 02:32 实测手指在逻辑(160,76)、菜单却起于(162,78)；行边界上这一偏还会选错行。 */
+		/* QAbstractScrollArea SourceTree/SceneTree
+		 * `customContextMenuRequested`  Qt  **viewport **  OBS  handler
+		 *  `itemAt(pos)` `menu`  2px
+		 * 02:32 (160,76)(162,78) */
 		QWidget *coordBase = menu;
 		if (QAbstractScrollArea *scroll = qobject_cast<QAbstractScrollArea *>(menu))
 			coordBase = scroll->viewport();
 		const QPoint local = coordBase->mapFromGlobal(pressGlobal);
 		QContextMenuEvent ce(QContextMenuEvent::Mouse, local, pressGlobal);
-		/* 分岔口不是 isAccepted()：QContextMenuEvent 造出来就是 accepted 的，CustomContextMenu
-		 * 那条分支也只是 emit 一下就 return，谁都没碰过这个标志位 —— 20:36 那句"已受理"是假信号。
-		 * 真正的判据是**耗时**：OBS 的 CreateSourcePopupMenu 结尾是阻塞的 popup.exec()，菜单只要
-		 * 立起来，sendEvent 就要待到菜单关掉才返回（手指抬起时）；同毫秒返回 = 菜单压根没弹。 */
+		/*  isAccepted()QContextMenuEvent  accepted CustomContextMenu
+		 *  emit  return  20:36 "English text"
+		 * ****OBS  CreateSourcePopupMenu  popup.exec()
+		 * sendEvent  =  */
 		QElapsedTimer held;
 		held.start();
 		QApplication::sendEvent(menu, &ce);
 		const long long spent = (long long)held.elapsed();
-		obsAndroidDisplayLog("3-4 长按→右键：sendEvent 返回 用时=%lldms 弹出菜单=%s", spent,
-				     qApp->activePopupWidget() ? "在场" : "已关");
+		obsAndroidDisplayLog("3-4 sendEvent  =%lldms =%s", spent,
+				     qApp->activePopupWidget() ? "English text" : "English text");
 
 		if (spent > 0)
-			return true; // 阻塞过 = 菜单真的立起来过
-		/* 0ms 返回就补一发直发 —— 20:45 实测过：sendEvent 到 SourceTree/SceneTree 这类
-		 * CustomContextMenu 控件，Android 上**不会**走到 OBSBasic 的 handler（0ms 返回、无菜单），
-		 * 而 `invokeMethod("customContextMenuRequested")` 一发就中（菜单 33 项，藏面正常）。
-		 * sendEvent 还是留着先走一遍：contextMenuEvent 覆写型控件（如 VolumeControl）只认事件不认信号。 */
+			return true; //  =
+		/* 0ms   20:45 sendEvent  SourceTree/SceneTree
+		 * CustomContextMenu Android **** OBSBasic  handler0ms
+		 *  `invokeMethod("customContextMenuRequested")`  33
+		 * sendEvent contextMenuEvent  VolumeControl */
 		{
-			obsAndroidDisplayLog("3-4 长按→右键：0ms 返回 → 直发 customContextMenuRequested(%d,%d)",
+			obsAndroidDisplayLog("3-4 0ms    customContextMenuRequested(%d,%d)",
 					     local.x(), local.y());
-			/* 判据不能是 invokeMethod 的返回值：`customContextMenuRequested` 是 **QWidget**
-			 * 自己声明的信号，任何 widget 上都"存在"，invokeMethod 恒返回 true —— 18:58 实测
-			 * 那条 !ok 分支永远进不去，投影仪长按什么也没弹。
-			 * 换成和上面同一把尺子：**耗时**。OBS 的 handler 结尾是阻塞的 popup.exec()，菜单
-			 * 立起来 invokeMethod 就要等菜单关掉才返回；0ms = 信号发了但没人接。 */
+			/*  invokeMethod `customContextMenuRequested`  **QWidget**
+			 *  widget "English text"invokeMethod  true  18:58
+			 *  !ok
+			 * ****OBS  handler  popup.exec()
+			 *  invokeMethod 0ms =  */
 			QElapsedTimer held2;
 			held2.start();
 			const bool ok = QMetaObject::invokeMethod(menu, "customContextMenuRequested",
 								  Q_ARG(QPoint, local));
 			const long long spent2 = (long long)held2.elapsed();
 			if (ok && spent2 > 0) {
-				obsAndroidDisplayLog("3-4 长按→右键：直发已处理 用时=%lldms（菜单弹过又关了）", spent2);
+				obsAndroidDisplayLog("3-4  =%lldms", spent2);
 				return true;
 			}
-			obsAndroidDisplayLog("3-4 长按→右键：直发无人接（ok=%d 用时=%lldms）→ 补发右键到 %s",
+			obsAndroidDisplayLog("3-4 ok=%d =%lldms  %s",
 					     ok, spent2, w->metaObject()->className());
-			/* 还有一格：既不吃 QContextMenuEvent、直发信号又没人接的控件 —— `OBSProjector`
-			 * 就是（它的右键菜单写在 mousePressEvent 的 RightButton 分支里，结尾同样是
-			 * 阻塞的 popup.exec()）。Android 上顶层窗没有标题栏、KEYCODE_BACK 又实测关不掉
-			 * 任何顶层窗 ⇒ 长按弹那个含"关闭"的菜单是投影仪**唯一**能触摸关掉它的入口。 */
-			/* 补发右键。注意别指望把光标挪到手指处：19:03 实测 Android 上
-			 * `QCursor::setPos()` 是空操作（setPos(533,333) 之后 pos() 仍返回上一次 tap 的
-			 * 377,279），而菜单定位读的就是 pos() —— 所以修在菜单那一头
-			 * （OBSProjector::mousePressEvent 改用 event->globalPosition()）。 */
+			/*  QContextMenuEvent  `OBSProjector`
+			 *  mousePressEvent  RightButton
+			 *  popup.exec()Android KEYCODE_BACK
+			 *   "English text"**** */
+			/* 19:03  Android
+			 * `QCursor::setPos()` setPos(533,333)  pos()  tap
+			 * 377,279 pos()
+			 * OBSProjector::mousePressEvent  event->globalPosition() */
 			QElapsedTimer held3;
 			held3.start();
 			QMouseEvent press(QEvent::MouseButtonPress, QPointF(local), QPointF(pressGlobal),
 					  Qt::RightButton, Qt::RightButton, Qt::NoModifier);
-			QApplication::sendEvent(w, &press); // 到这里阻塞，直到菜单被点掉
+			QApplication::sendEvent(w, &press); // ，
 			QMouseEvent release(QEvent::MouseButtonRelease, QPointF(local), QPointF(pressGlobal),
 					    Qt::RightButton, Qt::NoButton, Qt::NoModifier);
 			QApplication::sendEvent(w, &release);
 			const long long spent3 = (long long)held3.elapsed();
-			obsAndroidDisplayLog("3-4 长按→右键：补发的右键菜单已关 用时=%lldms", spent3);
+			obsAndroidDisplayLog("3-4  =%lldms", spent3);
 			return spent3 > 0;
 		}
 	}
@@ -1263,7 +1263,7 @@ private:
 	QPoint pressGlobal;
 	bool armed = false;
 	bool backEaten = false;
-	QPointer<QComboBox> comboPress; // P-8：这发按下落在组合框上（松手时据此决定吃不吃）
+	QPointer<QComboBox> comboPress; // P-8：（）
 };
 #endif // __ANDROID__
 
@@ -1275,8 +1275,8 @@ OBSApp::OBSApp(int &argc, char **argv, profiler_name_store_t *store)
 	installNativeEventFilter(new OBS::NativeEventFilter);
 
 #ifdef __ANDROID__
-	/* 装在 app 上：所有控件的鼠标**和键盘**事件都过这一道（跟着进程活，不用管析构）。
-	 * ① 3-4 长按合成右键；② build 74 返回键当 Escape 用。 */
+	/*  app ****
+	 *  3-4  build 74  Escape  */
 	installEventFilter(new AndroidInputFilter(this));
 #endif
 
@@ -1780,7 +1780,7 @@ void OBSApp::openCrashLogDirectory() const
 	QString crashLogDirectoryString = QString::fromStdString(crashLogDirectory.u8string());
 
 #ifdef __ANDROID__
-	obsAndroidShowLocalPath(GetMainWindow(), "打开崩溃日志文件夹", crashLogDirectoryString);
+	obsAndroidShowLocalPath(GetMainWindow(), "English text", crashLogDirectoryString);
 #else
 	QDesktopServices::openUrl(QUrl::fromLocalFile(crashLogDirectoryString));
 #endif
@@ -1841,30 +1841,30 @@ QStyle *OBSApp::GetInvisibleCursorStyle()
 }
 
 #ifdef __ANDROID__
-/* 3-3 模态遮挡。预览面是 addContentView 到 Activity 内容层、还 setZOrderOnTop(true) 的独立
- * SurfaceView —— 它在 Qt 的窗口之上，对话框物理上盖不住它，不藏就会看见"设置窗口底下露出一块
- * 实时画面"（菜单更糟：整个看不见）。
- * 判据用 Qt 自己维护的 activeModalWidget()/activePopupWidget() 现算，**不做 Show/Hide 计数**：
- * 计数只要漏一条 Hide（widget 直接析构、reject() 与 close() 混用、deleteLater 时序）就永久停在
- * "已藏"，是那种最难复现的脏状态；现算无状态、幂等，代价只是两次指针判空。 */
+/* 3-3  addContentView  Activity  setZOrderOnTop(true)
+ * SurfaceView   Qt "
+ * "
+ *  Qt  activeModalWidget()/activePopupWidget() ** Show/Hide **
+ *  Hidewidget reject()  close() deleteLater
+ * "English text" */
 static void androidSyncPreviewVisibility()
 {
 	bool covered = qApp->activeModalWidget() || qApp->activePopupWidget();
 
-	/* 只认"模态/弹出"不够：添加源那个窗口（`OBSBasic_SceneItems.cpp:831` 走的是 `show()` 不是
-	 * `exec()`，非模态）2026-09-05 20:09 实测弹出来时一句 藏面 都没有，预览面照样压在它右半边，
-	 * 列表项看不见也点不着。独立窗口层的道理是"**只要有别家窗口在场，这块面就该让位**"，
-	 * 所以判据直接扫顶层窗口。
-	 * 排除：主窗口自己（面归它），以及 Tool/ToolTip/Popup/Splash/SubWindow/Desktop 这类系统浮层
-	 * —— tooltip 也是独立顶层窗口，算进来的话鼠标一停面就闪一下。
-	 * （Qt 6.9 的 WindowType 里没有 StatusBar 这一项，别照抄 Qt5 的枚举名。） */
+	/* "/"`OBSBasic_SceneItems.cpp:831`  `show()`
+	 * `exec()`2026-09-05 20:09
+	 * "****"
+	 *
+	 *  Tool/ToolTip/Popup/Splash/SubWindow/Desktop
+	 *  tooltip
+	 * Qt 6.9  WindowType  StatusBar  Qt5  */
 	if (!covered) {
 		const QWidget *main = static_cast<OBSApp *>(qApp)->GetMainWindow();
-		/* B-7：投影仪/Multiview 自己就是"当前持有那块面的窗"（可移交认领，见
-		 * OBSAndroidDisplay.cpp 的 claimCommon）。不放行它，判据就会在投影仪一开的那一刻
-		 * 把它脚下这块面藏掉 —— 投影仪整个内容就是这块面，等于开出来必黑。
-		 * 只放行主人那一个窗：主预览（OBSBasicPreview，非顶层窗）当主人时 owner 不在这个循环里，
-		 * 设置/添加源那些对话框照旧藏面，3-3 的原语义没被削弱。 */
+		/* B-7/Multiview "English text"
+		 * OBSAndroidDisplay.cpp  claimCommon
+		 *
+		 * OBSBasicPreview owner
+		 * /3-3  */
 		const QWidget *faceOwner = qobject_cast<QWidget *>(obsAndroidDisplayLifecycleOwner());
 		const auto tops = qApp->topLevelWidgets();
 		for (const QWidget *w : tops) {
@@ -1889,7 +1889,7 @@ static void androidSyncPreviewVisibility()
 	obsAndroidDisplaySetVisible(!covered);
 }
 
-/* Android 触摸/按键补齐（长按=右键、BACK=Escape）—— AndroidInputFilter 定义在 OBSApp 构造函数之前（构造时要 install）。 */
+/* Android /=BACK=Escape AndroidInputFilter  OBSApp  install */
 
 static void androidResyncPreviewOnWindowToggle(QObject *receiver, QEvent *e)
 {
@@ -1898,12 +1898,12 @@ static void androidResyncPreviewOnWindowToggle(QObject *receiver, QEvent *e)
 		return;
 	if (!receiver->isWidgetType())
 		return;
-	if (!static_cast<QWidget *>(receiver)->isWindow()) // dock/工具栏这些子控件的变化不算窗口
+	if (!static_cast<QWidget *>(receiver)->isWindow()) // dock/
 		return;
 
-	/* 当场算一次，再挂一次"事件循环下一轮"的复查：对话框的 Show 先到、Qt 置 modal 指针在后
-	 * （关闭时反过来），只算一次会读到半更新的状态。pending 把同一轮里连着几次窗口开关并成
-	 * 一次检查 —— 反正查的是"现在有没有模态在场"这个真相，合并不丢信息。 */
+	/* "English text" Show Qt  modal
+	 * pending
+	 *   "English text" */
 	static bool pending = false;
 	if (!pending) {
 		pending = true;
@@ -1926,8 +1926,8 @@ bool OBSApp::notify(QObject *receiver, QEvent *e)
 	int windowType;
 
 #ifdef __ANDROID__
-	/* 放最前面、且不引入新局部变量：下面那条 goto skip 链跨不过"跳过初始化"，Java 那边
-	 * 自己已经查过 isWidgetType()，不必借用这条链的前置判断。 */
+	/*  goto skip "English text"Java
+	 *  isWidgetType() */
 	androidResyncPreviewOnWindowToggle(receiver, e);
 #endif
 
@@ -2494,36 +2494,36 @@ void OBSApp::loadAppModules(struct obs_module_failure_info &mfi)
 	blog(LOG_INFO, "---------------------------------");
 	obs_load_all_modules2(&mfi);
 #ifdef __ANDROID__
-	/* extractNativeLibs=false → APK 里的插件 .so 不落盘，obs_load_all_modules2 的目录扫描
-	 * 什么都扫不到（实测 /proc/<pid>/maps 里应用自己的库全是 ".../base.apk" 的 mmap，
-	 * nativeLibraryDir 是 total 0 的空目录，find 全盘也搜不到 image-source.so）。
-	 * 改按裸文件名 dlopen：调用方所在的 linker namespace 已含 base.apk!/lib/<abi>/，
-	 * 故 obs_open_module("x.so", …) 能命中 APK 内的插件 —— B-6 的 color_source 能画出红色
-	 * 就是从这条路上来的，目前也是唯一被验证过的插件装载路径。
-	 * 名单在构建期由 plugins/ 白名单生成（cmake/os-android.cmake + cmake/templates/
-	 * android-plugin-modules.h.in），加插件只改白名单一处。
+	/* extractNativeLibs=false  APK  .so obs_load_all_modules2
+	 *  /proc/<pid>/maps  ".../base.apk"  mmap
+	 * nativeLibraryDir  total 0 find  image-source.so
+	 *  dlopen linker namespace  base.apk!/lib/<abi>/
+	 *  obs_open_module("x.so", )  APK   B-6  color_source
 	 *
-	 * data_path 必须是真实目录：obs-module.c 的 obs_open_module 直接 bstrdup(data_path)
-	 * 存进 module->data_path，不做 %module% 替换；obs_find_module_file 只把
-	 * "<data_path>/<file>" 拼起来 stat。原先传 "/" ⇒ obs-transitions 装载成功也取不到
-	 * 任何 .effect，转场类型照样为 0。数据由 :/obsplugindata 在启动时解到
-	 * $OBS_ROOT_PATH/share/obs/obs-plugins/<模块>（见 AndroidRuntimeBootstrap.cpp）。
+	 *  plugins/ cmake/os-android.cmake + cmake/templates/
+	 * android-plugin-modules.h.in
 	 *
-	 * 逐个先打一条再打结果：blog() 到不了 logcat，装载中途崩也要能看出卡在哪个插件。 */
+	 * data_path obs-module.c  obs_open_module  bstrdup(data_path)
+	 *  module->data_path %module% obs_find_module_file
+	 * "<data_path>/<file>"  stat "/"  obs-transitions
+	 *  .effect 0 :/obsplugindata
+	 * $OBS_ROOT_PATH/share/obs/obs-plugins/<> AndroidRuntimeBootstrap.cpp
+	 *
+	 * blog()  logcat */
 	{
 		const QByteArray dataRoot = qgetenv("OBS_ROOT_PATH") + "/share/obs/obs-plugins/";
 		for (const char *const name : OBS_ANDROID_PLUGIN_MODULES) {
 			const QByteArray bin = QByteArray(name) + ".so";
 			const QByteArray data = dataRoot + name;
-			P1LOG("装载 %s (data=%s)", bin.constData(), data.constData());
+			P1LOG("%s (data=%s)", bin.constData(), data.constData());
 			obs_module_t *mod = nullptr;
 			const int rc = obs_open_module(&mod, bin.constData(), data.constData());
 			if (rc != MODULE_SUCCESS) {
-				P1LOG("  %s open 失败 rc=%d", bin.constData(), rc);
+				P1LOG("%s open  rc=%d", bin.constData(), rc);
 				continue;
 			}
 			if (!obs_init_module(mod))
-				P1LOG("  %s open 成功但 obs_init_module 失败（obs_module_load 返回 false）", bin.constData());
+				P1LOG("%s open  obs_init_module obs_module_load  false", bin.constData());
 		}
 	}
 #endif

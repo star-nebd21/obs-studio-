@@ -15,9 +15,9 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-/* Android 字体发现（决策 10）：直接扫系统字体目录 + 内置兜底家族，不移植 fontconfig。
- * 列表结构与匹配算法与 find-font.c 一致（那份文件按 PLATFORM_ID 只在 Win/Mac 编译），
- * 少的只有 font_data.bin 缓存 —— 它依赖平台侧的 get_font_checksum()，一期不做。 */
+/* Android  10 +  fontconfig
+ *  find-font.c  PLATFORM_ID  Win/Mac
+ *  font_data.bin    get_font_checksum() */
 
 #include <obs-module.h>
 
@@ -43,7 +43,7 @@ static const char *const font_dirs[] = {
 	"/system/etc/fonts",
 };
 
-/* DEFAULT_FACE 在桌面是 Arial/Helvetica/Sans Serif，Android 上都不存在，必须兜底 */
+/* DEFAULT_FACE  Arial/Helvetica/Sans SerifAndroid  */
 static const char *const fallback_families[] = {
 	"Roboto",
 	"DroidSans",
@@ -140,12 +140,12 @@ void load_os_font_list(void)
 		os_closedir(dir);
 	}
 
-	FT2LOG("字体扫描：文件 %u 个，登记 %u 条 face 记录，打不开 %u 个，耗时 %llu ms（目录 %zu 个，缓存关闭）", files, faces,
+	FT2LOG("%u  %u  face  %u  %llu ms %zu", files, faces,
 	       failed, (unsigned long long)((os_gettime_ns() - t_start) / 1000000ULL),
 	       sizeof(font_dirs) / sizeof(*font_dirs));
 
 	if (!font_list.num)
-		FT2LOG("字体列表为空：/system/fonts 读不到，文本源会一个也渲不出来");
+		FT2LOG("/system/fonts");
 }
 
 static void create_bitmap_sizes(struct font_path_info *info, FT_Face face)
@@ -345,24 +345,24 @@ const char *get_font_path(const char *family, uint16_t size, const char *style, 
 	if (path)
 		return path;
 
-	/* 兜底（决策 10）：请求的家族在系统里根本没有 —— 桌面工程文件里的 Arial 之类落到
-	 * 安卓上都会走这里，不兜底就是整块文本空白。 */
+	/*  10   Arial
+	 *  */
 	for (size_t i = 0; i < sizeof(fallback_families) / sizeof(*fallback_families); i++) {
 		path = match_font_path(fallback_families[i], size, style, flags, idx);
 		if (!path)
 			continue;
 
-		FT2LOG("字体兜底：'%s' 未安装 → %s (face=%u)", family, path, (unsigned)*idx);
+		FT2LOG("：'%s'  → %s (face=%u)", family, path, (unsigned)*idx);
 		return path;
 	}
 
-	FT2LOG("字体未找到且无兜底：'%s'（列表 %u 条）", family, (unsigned)font_list.num);
+	FT2LOG("：'%s'（ %u ）", family, (unsigned)font_list.num);
 	return NULL;
 }
 
-/* sfnt name 表里的家族名：platform 0/3 是 UTF-16BE，1 是 Mac Roman。
- * find-font-iconv.c（Darwin 专用）用 iconv，find-font-windows.c 用 WideCharToMultiByte，
- * bionic 两边都不给，所以这里自带一个只依赖 FT 头的转换。 */
+/* sfnt name platform 0/3  UTF-16BE1  Mac Roman
+ * find-font-iconv.cDarwin  iconvfind-font-windows.c  WideCharToMultiByte
+ * bionic  FT  */
 char *sfnt_name_to_utf8(FT_SfntName *sfnt_name)
 {
 	const FT_Byte *src = sfnt_name->string;

@@ -376,7 +376,7 @@
             "name": "GoodGame.ru",
             "servers": [
                 {
-                    "name": "Моscow",
+                    "name": "Moscow",
                     "url": "rtmp://msk.goodgame.ru:1940/live"
                 }
             ],
@@ -858,7 +858,7 @@
             "name": "SOOP",
             "alt_names": [
                 "AfreecaTV",
-                "아프리카TV",
+                "Africa TV",
                 "Afreeca.TV",
                 "SOOP Korea",
                 "SOOP Global"
@@ -1323,7 +1323,7 @@
             ]
         },
         {
-            "name": "Lahzenegar - StreamG | لحظه‌نگار - استریمجی",
+            "name": "Lahzenegar - StreamG",
             "servers": [
                 {
                     "name": "Primary",
@@ -1634,11 +1634,11 @@
             ]
         },
         {
-            "name": "niconico (ニコニコ生放送)",
+            "name": "niconico ()",
             "more_info_link": "https://qa.nicovideo.jp/faq/show/701",
             "alt_names": [
-                "niconico, premium member (ニコニコ生放送 プレミアム会員)",
-                "niconico, free member (ニコニコ生放送 一般会員)"
+                "niconico, premium member ( )",
+                "niconico, free member ( )"
             ],
             "servers": [
                 {
@@ -1934,7 +1934,7 @@
             ]
         },
         {
-            "name": "OPENREC.tv - Premium member (プレミアム会員)",
+            "name": "OPENREC.tv - Premium member ()",
             "stream_key_link": "https://www.openrec.tv/login?keep_login=true&url=https://www.openrec.tv/dashboard/live?from=obs",
             "servers": [
                 {
@@ -2041,7 +2041,7 @@
             ]
         },
         {
-            "name": "Bilibili Live - RTMP | 哔哩哔哩直播 - RTMP",
+            "name": "Bilibili Live - RTMP |  - RTMP",
             "more_info_link": "https://link.bilibili.com/p/help/index?id=4#/tools-tutorial",
             "stream_key_link": "https://link.bilibili.com/p/center/index#/my-room/start-live",
             "alt_names": [
@@ -2049,19 +2049,19 @@
             ],
             "servers": [
                 {
-                    "name": "Global - Primary | 全球 - 主要",
+                    "name": "Global - Primary |  - ",
                     "url": "rtmp://live-push.bilivideo.com/live-bvc/"
                 },
                 {
-                    "name": "Non Chinese Mainland - Primary | 非中国大陆地区 - 主要",
+                    "name": "Non Chinese Mainland - Primary |  - ",
                     "url": "rtmp://bdy.live-push.bilivideo.com/live-bvc/"
                 },
                 {
-                    "name": "Chinese Mainland - Backup | 中国大陆地区 - 备用",
+                    "name": "Chinese Mainland - Backup |  - ",
                     "url": "rtmp://txy2.live-push.bilivideo.com/live-bvc/"
                 },
                 {
-                    "name": "Non Chinese Mainland - Backup | 非中国大陆地区 - 备用",
+                    "name": "Non Chinese Mainland - Backup |  - ",
                     "url": "rtmp://txy.live-push.bilivideo.com/live-bvc/"
                 }
             ],
@@ -2259,7 +2259,7 @@
             ]
         },
         {
-            "name": "Whowatch (ふわっち)",
+            "name": "Whowatch ()",
             "more_info_link": "https://whowatch.tv/help/encoder",
             "stream_key_link": "https://whowatch.tv/publish",
             "servers": [
@@ -2425,7 +2425,7 @@
             ]
         },
         {
-            "name": "MasterStream.iR | مستراستریم | ری استریم و استریم همزمان",
+            "name": "MasterStream.iR",
             "common": false,
             "more_info_link": "https://masterstream.ir/webpage/page/docs",
             "stream_key_link": "https://masterstream.ir/control-panel/streaming",
@@ -2485,7 +2485,7 @@
             }
         },
         {
-            "name": "PandaTV | 팬더티비",
+            "name": "PandaTV",
             "common": false,
             "servers": [
                 {

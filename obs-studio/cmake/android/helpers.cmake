@@ -1,11 +1,11 @@
 # OBS CMake Android helper functions module
 #
-# 以 cmake/linux/helpers.cmake 为蓝本裁剪，去掉 Android 上无意义或不成立的部分：
-#   * RPATH / BUILD_RPATH —— Android 动态链接器只认 APK lib/<abi>/ 里的 soname
-#   * .so.0 兼容软链接（libobs/obs-frontend-api 的 legacy 别名）
-#   * CEF / obs-browser、obspython 的 .py 拷贝
-#   * cpack / ECM 相关安装规则
-# target_export 直接复用 helpers_common.cmake 的通用实现。
+# cmake/linux/helpers.cmake  Android
+# * RPATH / BUILD_RPATH  Android  APK lib/<abi>/  soname
+# * .so.0 libobs/obs-frontend-api  legacy
+# * CEF / obs-browserobspython  .py
+# * cpack / ECM
+# target_export  helpers_common.cmake
 
 include_guard(GLOBAL)
 
@@ -27,15 +27,15 @@ function(set_target_properties_obs target)
 
   get_target_property(target_type ${target} TYPE)
 
-  # 3-2 ②：qt_add_executable 在 Android 上把"可执行文件"建成 MODULE 库
-  # （Qt6CoreMacros.cmake:723-743），并打上 _qt_is_android_executable 标记。
-  # 若让它继续走下面的 MODULE 分支，前端会被当成一个 OBS 插件模块，三处后果都错：
-  #   ① 应用 .so 被拷进 lib/obs-plugins/；② obs-studio 被追加进 OBS_MODULES_ENABLED
-  #   （"哪些是模块"的全局事实被污染）；③ target_install_resources 会把前端 data
-  #   送去 share/obs/obs-plugins/obs-studio 而不是 share/obs/obs-studio。
-  # 应用真正需要的只有"依赖"这一件：打包 APK 前 libobs / 渲染后端 / 插件都得是新鲜的
-  # （libobs-opengl.so 与各插件是运行时 dlopen 的，链接期依赖抓不住它们）。
-  # install 与 rundir 拷贝对 APK 交付物没有意义，跳过。
+  # 3-2 ②# 3-2 qt_add_executable  Android "" MODULE
+  # Qt6CoreMacros.cmake:723-743 _qt_is_android_executable
+  # MODULE  OBS
+  # .so  lib/obs-plugins/ obs-studio  OBS_MODULES_ENABLED
+  #   （"E# "" target_install_resources  data
+  # share/obs/obs-plugins/obs-studio  share/obs/obs-studio
+  # # "" APK  libobs /  /
+  # libobs-opengl.so  dlopen
+  # install  rundir  APK
   get_target_property(_is_qt_android_app ${target} _qt_is_android_executable)
   if(_is_qt_android_app)
     get_property(obs_executables GLOBAL PROPERTY _OBS_EXECUTABLES)
@@ -63,8 +63,8 @@ function(set_target_properties_obs target)
     if(target STREQUAL obs-studio)
       get_property(obs_executables GLOBAL PROPERTY _OBS_EXECUTABLES)
       get_property(obs_modules GLOBAL PROPERTY OBS_MODULES_ENABLED)
-      # 两个列表在 ENABLE_PLUGINS=OFF 且无辅助程序时同时为空，
-      # 此时 add_dependencies 只剩 target 一个参数会让 CMake 直接报错
+      # ENABLE_PLUGINS=OFF
+      # add_dependencies  target  CMake
       if(obs_executables OR obs_modules)
         add_dependencies(${target} ${obs_executables} ${obs_modules})
       endif()
@@ -76,7 +76,7 @@ function(set_target_properties_obs target)
       set_property(GLOBAL APPEND PROPERTY _OBS_EXECUTABLES ${target})
     endif()
   elseif(target_type STREQUAL SHARED_LIBRARY)
-    # Android linker 只接受以 .so 结尾的文件名，因此不能设置 VERSION/SOVERSION
+    # Android linker  .so  VERSION/SOVERSION
 
     install(
       TARGETS ${target}
@@ -114,7 +114,7 @@ function(set_target_properties_obs target)
   target_install_resources(${target})
 endfunction()
 
-# 把插件/程序的 data/ 目录随目标一起拷进 rundir，供后续打包进 APK assets
+# / data/  rundir APK assets
 function(target_install_resources target)
   message(DEBUG "Installing resources for target ${target}...")
   if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/data")

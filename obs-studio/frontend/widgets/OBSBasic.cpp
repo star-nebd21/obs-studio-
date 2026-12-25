@@ -26,12 +26,12 @@
 #include "plugin-manager/PluginManager.hpp"
 
 #ifdef __ANDROID__
-#include "OBSAndroidDisplay.hpp" // 3-4 校形探针日志（logcat tag OBS-display）
+#include "OBSAndroidDisplay.hpp" // 3-4 logcat tag OBS-display
 #include "OBSAndroidKeepAlive.hpp"
 #include "OBSAndroidPermissions.hpp"
-#include "OBSAndroidUsb.hpp" // USB host 总线注册（logcat tag OBS-usb）
-#include <QListView> // 3-4 命中区：列表行高
-#include <QToolBar> // 3-4 命中区：场景/源两排工具按钮
+#include "OBSAndroidUsb.hpp" // USB host logcat tag OBS-usb
+#include <QListView> // 3-4
+#include <QToolBar> // 3-4 /
 #include <QToolButton>
 #endif
 
@@ -152,18 +152,18 @@ static void AddExtraModulePaths()
 	}
 
 #ifdef __ANDROID__
-	/* B-6：Android 上插件 .so 由 androiddeployqt 打进 APK 的 lib/<abi>/，安装后解到
-	 * nativeLibraryDir（= applicationDirPath()）。W^X 只准从那里 dlopen，故 bin 指过去。
-	 * 本平台 get_plugin_info 恒 true，扫描会把同目录里的 Qt/libobs 等 .so 也试开一遍，
-	 * 它们没有 obs_module_load，obs_open_module 在登记成模块之前就返回、只打一行警告，不崩。
+	/* B-6Android  .so  androiddeployqt  APK  lib/<abi>/
+	 * nativeLibraryDir= applicationDirPath()W^X  dlopen bin
+	 *  get_plugin_info  true Qt/libobs  .so
+	 *  obs_module_loadobs_open_module
 	 *
-	 * P-1：data 不能跟着 bin 走同一个目录 —— PackageManager 只把 lib/<abi>/ 里以 .so
-	 * 结尾的文件解出来，插件的 .effect/locale 压根不在 nativeLibraryDir 里（旧写法
-	 * "<appdir>/%module%/data" 永远 stat 不到，obs_module_file() 恒返回 NULL，于是
-	 * obs-transitions 的 fade_transition.effect 建不出转场源）。数据改走"APK 里的 Qt 资源
-	 * → 启动时解到应用私有目录"那条路（见 AndroidRuntimeBootstrap.cpp 与
-	 * frontend/cmake/os-android.cmake 的 :/obsplugindata），路径布局与
-	 * libobs/obs-android.c 顶部注释、add_default_module_paths() 保持一致。 */
+	 * P-1data  bin   PackageManager  lib/<abi>/  .so
+	 *  .effect/locale  nativeLibraryDir
+	 * "<appdir>/%module%/data"  stat obs_module_file()  NULL
+	 * obs-transitions  fade_transition.effect "APK  Qt
+	 *  " AndroidRuntimeBootstrap.cpp
+	 * frontend/cmake/os-android.cmake  :/obsplugindata
+	 * libobs/obs-android.c add_default_module_paths()  */
 	{
 		QByteArray bin = QCoreApplication::applicationDirPath().toUtf8();
 		QByteArray data = qgetenv("OBS_ROOT_PATH") + "/share/obs/obs-plugins/%module%";
@@ -322,22 +322,22 @@ OBSBasic::OBSBasic(QWidget *parent) : OBSMainWindow(parent), undo_s(ui), ui(new 
 		Qt::DirectConnection);
 
 #ifdef __ANDROID__
-	/* 3-5 前台保活：有输出在跑就把进程钉在前台档（HOME 切后台不再被当成缓存进程回收 ——
-	 * 8.20 实测的 `has died: cch CRE`）。
+	/* 3-5 HOME
+	 * 8.20  `has died: cch CRE`
 	 *
-	 * 这里**不**做"Started 起 / Stopped 停"的配对计数：推流可以在 StreamingStopFail 那条路上
-	 * 停掉、录制可以因写盘错误直接 Stopped，配对少一条就永久漏着通知。改成"读一次真相
-	 * （StreamingActive()/RecordingActive()）再决定起停"，幂等、不会漏。
+	 * ****"Started  / Stopped" StreamingStopFail
+	 *  Stopped"
+	 * StreamingActive()/RecordingActive()"
 	 *
-	 * 但"信号来了当场读"build 52 实测是错的：`RecordingStopped` 发出的那一刻，
-	 * `obs_output_active(fileOutput)` **还是 true**（日志里那一次复核又 start 了一遍，
-	 * 连录三次后 Java 侧 describe 仍是 stop=0，通知永远挂着 —— libobs 要到 `stop_thread`
-	 * 函数尾才 `os_atomic_set_bool(&output->active, false)`，前端那句 `emit RecordingStopped()`
-	 * 排在它前面）。改成：状态信号只把复核排回 GUI 线程事件循环（＝排在当前这层信号栈之后）
-	 * 并打开 1 秒看门狗，看门狗读到 idle 才停服务、顺手关自己 —— build 53 实测下一个 tick
-	 * 就读到 false 并 `stopService #1` + `onDestroy`。代价 = 输出结束后最多 1 秒才松手，
-	 * 换来不依赖信号配对（`StreamingStopFail` 那条路仍被看门狗兜住）。
-	 * 排队这一步还有个附带好处：`QTimer` 只能被它的主人线程动，复核统一在 GUI 线程做就不用操心这个。 */
+	 * "English text"build 52 `RecordingStopped`
+	 * `obs_output_active(fileOutput)` ** true** start
+	 *  Java  describe  stop=0  libobs  `stop_thread`
+	 *  `os_atomic_set_bool(&output->active, false)` `emit RecordingStopped()`
+	 *  GUI
+	 *  1  idle   build 53  tick
+	 *  false  `stopService #1` + `onDestroy` =  1
+	 * `StreamingStopFail`
+	 * `QTimer`  GUI  */
 	QTimer *keepAliveWatchdog = new QTimer(this);
 	keepAliveWatchdog->setInterval(1000);
 
@@ -350,12 +350,12 @@ OBSBasic::OBSBasic(QWidget *parent) : OBSMainWindow(parent), undo_s(ui), ui(new 
 			                                      : "idle";
 		QString detail;
 		obsAndroidKeepAliveSetRunning(streaming || recording, state, &detail);
-		/* 看门狗每秒复核一次，只在状态真的变了时才占日志。本 lambda 只在 GUI 线程跑，static 不用加锁。 */
+		/*  lambda  GUI static  */
 		static QString lastState;
 		const QString now = QString::fromUtf8(state);
 		if (now != lastState) {
 			lastState = now;
-			blog(LOG_INFO, "OBSBasic[Android]: 3-5 保活复核（%s）→ %s", why, detail.toUtf8().constData());
+			blog(LOG_INFO, "OBSBasic[Android]: 3-5 %s %s", why, detail.toUtf8().constData());
 		}
 		if (streaming || recording) {
 			if (!keepAliveWatchdog->isActive()) {
@@ -365,7 +365,7 @@ OBSBasic::OBSBasic(QWidget *parent) : OBSMainWindow(parent), undo_s(ui), ui(new 
 			keepAliveWatchdog->stop();
 		}
 	};
-	/* 排队而不是就地执行：要的是"当前这层信号栈跑完之后"再读真相，那一刻 active 才落定。 */
+	/* "English text" active  */
 	auto syncKeepAlive = [this, applyKeepAlive](const char *why) {
 		QMetaObject::invokeMethod(this, [applyKeepAlive, why] { applyKeepAlive(why); }, Qt::QueuedConnection);
 	};
@@ -383,21 +383,21 @@ OBSBasic::OBSBasic(QWidget *parent) : OBSMainWindow(parent), undo_s(ui), ui(new 
 	connect(this, &OBSBasic::RecordingStopped, this, [syncKeepAlive] { syncKeepAlive("RecordingStopped"); },
 		Qt::DirectConnection);
 
-	/* P-17：先把相机权限总线接进 libobs，再弹首启那一批申请框 —— 采集源插件只链 libobs，
-	 * 没有这一句它就问不到 CAMERA（obs_android_camera_ready() 恒 false）。 */
+	/* P-17 libobs   libobs
+	 *  CAMERAobs_android_camera_ready()  false */
 	obsAndroidPermissionsRegisterCameraBus();
 
-	/* P-18-a：屏幕采集同意总线同一批接线（obs_android_screen_* 的两格）。它不弹框，只是把
-	 * "问令牌/要令牌"两条腿插进 libobs，等采集源插件来问；Java 那边对应 ObsProjectionHost。 */
+	/* P-18-aobs_android_screen_*
+	 * "/" libobsJava  ObsProjectionHost */
 	obsAndroidPermissionsRegisterScreenBus();
 
-	/* USB host 总线同一批接线（obs_android_usb_* 的四格，自 android-shell 移植）。不弹框，
-	 * 只是把"枚举/授权/open_fd/close_fd"插进 libobs，等 android-capture 的 UVC 源来问；
-	 * Java 那边对应 ObsUsbHost。USB 授权框是后来属性页按需弹的（异步），不在这里弹。 */
+	/* USB host obs_android_usb_*  android-shell
+	 * "// open_fd/close_fd" libobs android-capture  UVC
+	 * Java  ObsUsbHostUSB  */
 	obsAndroidUsbRegisterBus();
 
-	/* 3-5 第 3 项：运行时权限批量申请（RECORD_AUDIO + POST_NOTIFICATIONS + CAMERA，第三项是 P-17
-	 * 加进来的）。已在 Java 侧做过"缺了才弹"，每次都调这一句是安全的。 */
+	/* 3-5  3 RECORD_AUDIO + POST_NOTIFICATIONS + CAMERA P-17
+	 *  Java "English text" */
 	obsAndroidPermissionsRequestStartup();
 #endif
 
@@ -432,8 +432,8 @@ OBSBasic::OBSBasic(QWidget *parent) : OBSMainWindow(parent), undo_s(ui), ui(new 
 
 #ifdef __ANDROID__
 	connect(controls, &OBSBasicControls::FlipCameraButtonClicked, this, &OBSBasic::FlipAndroidCamera);
-	/* 按钮起始是隐藏的（构造函数里不知道场景长什么样）；这里先刷一次，后面每次换场景/换选中源
-	 * 都由 UpdateContextBar 顶上那一句接手。 */
+	/* /
+	 *  UpdateContextBar  */
 	UpdateAndroidFlipCameraButton();
 #endif
 
@@ -993,21 +993,21 @@ bool OBSBasic::InitBasicConfigDefaults()
 	config_set_default_uint(activeConfiguration, "Audio", "PeakMeterType", 0);
 
 #ifdef __ANDROID__
-	/* Android（P-6④ / P-7 实测）：录像只有 hybrid 两档容器能用 —— SimpleOutput 与 AdvancedOutput 把
-	 * 非 hybrid 一律映射到 `ffmpeg_muxer`，而那个伴生进程按决策 8 根本没编 ⇒ 选了就是"点录制 → 0.8 秒后
-	 * 静默失败"，UI 上毫无提示；`RecQuality=Lossless` 更狠，`SimpleOutput.cpp:49-58` 直接把容器硬写成 avi。
-	 * 设置页的下拉已经裁过（`OBSBasicSettings.cpp::LoadFormats` 的 `#ifndef __ANDROID__`），但那挡得住
-	 * **在这台机器上改设置的人**、挡不住从桌面拷来的 profile：那句 `RecFormat2=mkv` 会绕过下拉直达
-	 * `ConfigureRecording`。09-07 实测过更绕的一种：下拉显示"混合 MP4"、配置里却仍是 mkv，因为
-	 * `SaveComboData()` 外面套着 `if (WidgetChanged(widget))`（而 `OutputsChanged()` 又让 loading 期间的
-	 * 程序化改动一律不算改动）⇒ 用户没亲手点过那一项，就永远不会把修好的值写回去。
-	 * ⇒ 在 profile 刚落地成内存配置的这一步纠正（`SetCurrentProfile` 末尾原有的 `SaveSafe("tmp")` 负责写盘）。 */
+	/* AndroidP-6 / P-7  hybrid   SimpleOutput  AdvancedOutput
+	 *  hybrid  `ffmpeg_muxer` 8   "  0.8
+	 * "UI `RecQuality=Lossless` `SimpleOutput.cpp:49-58`  avi
+	 * `OBSBasicSettings.cpp::LoadFormats`  `#ifndef __ANDROID__`
+	 * **** profile `RecFormat2=mkv`
+	 * `ConfigureRecording`09-07 "MP4" mkv
+	 * `SaveComboData()`  `if (WidgetChanged(widget))` `OutputsChanged()`  loading
+	 *
+	 *   profile `SetCurrentProfile`  `SaveSafe("tmp")`  */
 	auto clampContainer = [this](const char *section) {
 		const char *cur = config_get_string(activeConfiguration, section, "RecFormat2");
 		if (strcmp(cur, "hybrid_mp4") == 0 || strcmp(cur, "hybrid_mov") == 0) {
 			return;
 		}
-		blog(LOG_WARNING, "Android 配置纠正：[%s] RecFormat2='%s' 本平台不可用（ffmpeg_muxer 未随包）⇒ 改用 '%s'",
+		blog(LOG_WARNING, "Android ：[%s] RecFormat2='%s'ffmpeg_muxer'%s'",
 		     section, cur, DEFAULT_CONTAINER);
 		config_set_string(activeConfiguration, section, "RecFormat2", DEFAULT_CONTAINER);
 	};
@@ -1016,19 +1016,19 @@ bool OBSBasic::InitBasicConfigDefaults()
 
 	const char *qual = config_get_string(activeConfiguration, "SimpleOutput", "RecQuality");
 	if (strcmp(qual, "Lossless") == 0) {
-		blog(LOG_WARNING, "Android 配置纠正：SimpleOutput RecQuality='Lossless' 会把容器硬写成 avi"
-				  "（SimpleOutput.cpp:49-58）⇒ 改用 'Stream'");
+		blog(LOG_WARNING, "Android ：SimpleOutput RecQuality='Lossless'  avi"
+				  "（SimpleOutput.cpp:49-58）⇒  'Stream'");
 		config_set_string(activeConfiguration, "SimpleOutput", "RecQuality", "Stream");
 	}
 
-	/* P-12：另一条独立入口 —— 高级输出的「录制 → 类型」选「自定义输出 (FFmpeg)」时，`AdvOut/RecType`
-	 * 一旦落成 "FFmpeg"，`AdvancedOutput::CreateStreaming` 之外的整条录制管线（`AdvancedOutput.cpp:62`、
-	 * `OBSBasic_Recording.cpp:37/386`）都会改走 `ffmpeg_muxer`，绕开上面那两张裁过的容器表。设置页里
-	 * 这一档已经从下拉收掉（`OBSBasicSettings.cpp` 构造函数的 `#ifdef`），但下拉只挡得住在这台机器上点的人，
-	 * 挡不住从桌面拷来的 profile ⇒ 与 `clampContainer` 同一层纠正。 */
+	/* P-12     (FFmpeg)`AdvOut/RecType`
+	 *  "FFmpeg"`AdvancedOutput::CreateStreaming` `AdvancedOutput.cpp:62`
+	 * `OBSBasic_Recording.cpp:37/386` `ffmpeg_muxer`
+	 * `OBSBasicSettings.cpp`  `#ifdef`
+	 *  profile   `clampContainer`  */
 	const char *recType = config_get_string(activeConfiguration, "AdvOut", "RecType");
 	if (strcmp(recType, "Standard") != 0) {
-		blog(LOG_WARNING, "Android 配置纠正：AdvOut RecType='%s' 本平台不可用（ffmpeg_muxer 未随包）⇒ 改用 'Standard'",
+		blog(LOG_WARNING, "Android ：AdvOut RecType='%s'ffmpeg_muxer'Standard'",
 		     recType);
 		config_set_string(activeConfiguration, "AdvOut", "RecType", "Standard");
 	}
@@ -1238,9 +1238,9 @@ void OBSBasic::OBSInit()
 		throw "Failed to initialize service";
 	}
 #ifdef __ANDROID__
-	/* 判据：装了 rtmp-services 之后这条应恒为 rtmp_common/rtmp。 */
+	/*  rtmp-services  rtmp_common/rtmp */
 	if (obs_service_t *svc = GetService()) {
-		obsAndroidDisplayLog("P-2 服务态：'%s' 类型=%s 协议=%s", obs_service_get_name(svc), obs_service_get_id(svc),
+		obsAndroidDisplayLog("P-2 ：'%s' =%s =%s", obs_service_get_name(svc), obs_service_get_id(svc),
 				     obs_service_get_protocol(svc));
 	}
 #endif
@@ -1424,16 +1424,16 @@ void OBSBasic::OBSInit()
 	}
 
 #ifdef __ANDROID__
-	/* 3-4 16:10 校形。上面恢复回来的 DockState 是上一轮 saveState() 存的原样，那套比例是给桌面
-	 * 键鼠的：1600x1000 实测下排占 325 px（顶它的是控制按钮那一竖列 5 行，本轮已改两列）、
-	 * 空混音器还横吃 710 px，预览面因此左右各黑 179 px。
-	 * 恢复完再按屏幕尺寸重给一遍。每轮启动都强制 —— Android 上 dock 分隔条拖不动，没有"用户手动值"
-	 * 会被覆盖。resizeDocks 会被各 dock 的 minimumSizeHint 顶住，实际落点看下面那条回读。
+	/* 3-4 16:10  DockState  saveState()
+	 * 1600x1000  325 px 5
+	 *  710 px 179 px
+	 *   Android  dock "English text"
+	 * resizeDocks  dock  minimumSizeHint
 	 *
-	 * 左栏给到 30% 不是审美：命中区抬到 48 dp 以后，场景/源那两排工具栏是 6 个钮 = 288 逻辑像素，
-	 * 34i 实测 24%（=265）装不下，**下移按钮被裁掉点不到了**。下排三个 dock 按"左栏剩下的宽度"分
-	 * （不是整窗宽）—— 34i 那版按整窗宽算，加起来 992 > 可用的 799，等于让 Qt 自己去归一化，
-	 * 落点不可控。比例沿用 34i 实测落点：混音器 51 / 转场 16 / 控制 33。 */
+	 *  30%  48 dp / 6  = 288
+	 * 34i  24%=265**** dock "English text"
+	 *  34i  992 >  799 Qt
+	 *  34i  51 /  16 /  33 */
 	{
 		const int w = width();
 		const int h = height();
@@ -1448,33 +1448,33 @@ void OBSBasic::OBSInit()
 			    {mixerW, transW, controlsW}, Qt::Horizontal);
 		resizeDocks({ui->mixerDock, ui->transitionsDock, controlsDock}, {bottom, bottom, bottom},
 			    Qt::Vertical);
-		obsAndroidDisplayLog("3-4 校形：窗口 %dx%d → 请求 左栏%d 下排高%d（下排总宽%d 控制%d）", w, h, side,
+		obsAndroidDisplayLog("3-4  %dx%d   %d %d%d %d", w, h, side,
 				     bottom, restW, controlsW);
 		QTimer::singleShot(0, this, [this] {
-			obsAndroidDisplayLog("3-4 校形：落定 混音器=%dx%d 转场=%dx%d 控制=%dx%d",
+			obsAndroidDisplayLog("3-4  =%dx%d =%dx%d =%dx%d",
 					     ui->mixerDock->width(), ui->mixerDock->height(),
 					     ui->transitionsDock->width(), ui->transitionsDock->height(),
 					     controlsDock->width(), controlsDock->height());
 		});
 	}
 
-	/* 3-4 触摸命中区。Android 触摸目标下限 48 dp，Qt 在 Android 上的逻辑像素就是 dp（1600x1000 物理
-	 * = 1067x667 逻辑，密度 1.5 —— 34h 用 updateRect 的 px/逻辑比反推过）。而 .ui 里
-	 * scenesToolbar/sourcesToolbar 的 iconSize 是 16x16，够不上。
-	 * 工具按钮用 setMinimumSize 而不是样式表：样式表一沾 QToolButton，主题画的那层底就没了。
+	/* 3-4 Android  48 dpQt  Android  dp1600x1000
+	 * = 1067x667  1.5  34h  updateRect  px/ .ui
+	 * scenesToolbar/sourcesToolbar  iconSize  16x16
+	 *  setMinimumSize  QToolButton
 	 *
-	 * 两个列表的行高走两条路，因为是两套机制：
-	 *  - 源列表：SourceTreeDelegate::sizeHint 直接返回行高，样式表盖不过它（34i 实测 30→30 无效），
-	 *    那一刀夹在 SourceTreeDelegate.cpp；34j 实测 48 ✓。
-	 *  - 场景列表：走默认 QStyledItemDelegate，样式表说了算（34i 实测 25→58 ✓）；34j 回读还是 25，
-	 *    量了一下选中行那条蓝带只有 40 物理 px = 27 dp，所以这条得留着。
-	 *    已知代价：SceneTree::SetGridMode() 会整个覆盖 widget 样式表，切一次网格模式这条就没了。 */
+	 *
+	 *  - SourceTreeDelegate::sizeHint 34i  3030
+	 *     SourceTreeDelegate.cpp34j  48
+	 *  -  QStyledItemDelegate34i  2558 34j  25
+	 *     40  px = 27 dp
+	 *    SceneTree::SetGridMode()  widget  */
 	{
-		/* 只给"真挂在 toolbar 上的动作按钮"设最小尺寸，别用 findChildren<QToolButton*>：
-		 * 那还会捞到 QToolBar 的扩展钮（">>"，平时不可见）—— 两排工具栏各 5 个动作，探针却都数到 6，
-		 * 多的就是它。给它也塞 48x48 下限，toolbar 算溢出时要替它留出 48 px，真实宽度不够就把
-		 * 后面的动作全收进扩展菜单：34k 实测 16:9→16:10 实时改分辨率后，两排从 5 个钮掉到 2 个
-		 * （b34k-03-1610-after-rotate.png）。走 actions()+widgetForAction 才只碰得到真按钮。 */
+		/* "toolbar" findChildren<QToolButton*>
+		 *  QToolBar ">>"  5  6
+		 *  48x48 toolbar  48 px
+		 * 34k  16:916:10  5  2
+		 * b34k-03-1610-after-rotate.png actions()+widgetForAction  */
 		auto bumpToolbar = [](QToolBar *bar) {
 			bar->setIconSize(QSize(24, 24));
 			int bumped = 0;
@@ -1494,7 +1494,7 @@ void OBSBasic::OBSInit()
 
 		ui->scenes->setStyleSheet(ui->scenes->styleSheet() + " QListView::item { min-height: 48px; }");
 
-		obsAndroidDisplayLog("3-4 命中区：动作钮 场景=%d 源=%d → 48dp；行高 场景=%d 源=%d", sceneButtons,
+		obsAndroidDisplayLog("3-4  =%d =%d  48dp =%d =%d", sceneButtons,
 				     sourceButtons, ui->scenes->sizeHintForRow(0), ui->sources->sizeHintForRow(0));
 		QTimer::singleShot(0, this, [this] {
 			auto visibleCount = [](QToolBar *bar) {
@@ -1510,8 +1510,8 @@ void OBSBasic::OBSInit()
 				return n;
 			};
 			const QToolButton *b = ui->scenesToolbar->findChild<QToolButton *>();
-			obsAndroidDisplayLog("3-4 命中区：落定 行高 场景=%d 源=%d 首个工具钮=%dx%d 可见动作钮 场景=%d/%d"
-					     " 源=%d/%d 工具栏宽=%d",
+			obsAndroidDisplayLog("3-4   =%d =%d =%dx%d  =%d/%d"
+					     "=%d/%d =%d",
 					     ui->scenes->sizeHintForRow(0), ui->sources->sizeHintForRow(0),
 					     b ? b->width() : -1, b ? b->height() : -1,
 					     visibleCount(ui->scenesToolbar), ui->scenesToolbar->actions().size(),
@@ -1559,21 +1559,21 @@ void OBSBasic::OBSInit()
 
 	if (!first_run && !has_last_version && !Active()) {
 #ifdef __ANDROID__
-		/* P-6⑥ 复核（2026-09-06，双 ABI `pm clear` 首启实测）：这条留着，但 P-3 那三条理由只剩一条半，
-		   而且这条分支是**头一回被实证真跑过** —— `pm clear` 后那次冷启动日志里正好出现 1 次下面那行、
-		   第二次启动归零（FirstRun 已落盘），两帧中心区 PSNR=inf ⇒ 首启没有模态框压住主窗。逐条：
-		   ① 仍然成立，且比 P-3 更硬：向导是 `setModal(true)` + `exec()` 的阻塞嵌套事件循环
-		      （OBSBasic_MainControls.cpp:663），而下面这行日志打在 `3-3 setVisible(true)` 之前 43 ms（arm64）
-		      / 8 ms（x86_64）⇒ 主窗还没露面就会先进嵌套循环，正是 3-3 那一类病灶。
-		   ② 只剩一半：「要 RTMP 协议在场」作废（obs-outputs 自 P-5 进包、RTMP 端到端自 P-7 双 ABI 可用）；
-		      真的是「服务端测试要打公网」—— `AutoConfig::CanTestServer()`（wizards/AutoConfig.cpp:236）
-		      对非 Twitch 一律 return true，会拿已配好的服务真连对端。
-		   ③ **原先是错的**：`h264_mediacodec`/`hevc_mediacodec` 在整棵树里不存在，`TestHardwareEncoding()`
-		      只认 nvenc/qsv/amf/videotoolbox ⇒ Android 上 `hardwareEncodingAvailable=false`，编码档根本不跑；
-		      它真跑起来创建的是 `obs_x264`（AutoConfigTestPage.cpp:121 与 :493），P-1 起就在包里。
-		   触发条件 `!first_run && !has_last_version && !Active()` 只在全新配置的那一次成立，但 Android 上
-		   `has_last_version` 恒假（AppConfig 落到的 global.ini 是 0 字节）⇒ 实际只有 FirstRun 一道闸：
-		   要撤这条，先把向导改成非模态、或把首启入口收掉，否则一个模态 exec() 会挡在还没露面的主窗前面。 */
+		/* P-6 2026-09-06 ABI `pm clear`  P-3
+		   **** —— `pm clear`  1
+		   （FirstRun ）， PSNR=inf ⇒ ：
+		   ① ， P-3 ： `setModal(true)` + `exec()`
+		      （OBSBasic_MainControls.cpp:663）， `3-3 setVisible(true)`  43 ms（arm64）
+		      / 8 ms（x86_64）⇒ ， 3-3
+		   ② ： RTMP （obs-outputs  P-5 RTMP  P-7  ABI ）；
+		      —— `AutoConfig::CanTestServer()`（wizards/AutoConfig.cpp:236）
+		       Twitch  return true，
+		   ③ ****：`h264_mediacodec`/`hevc_mediacodec` ，`TestHardwareEncoding()`
+		       nvenc/qsv/amf/videotoolbox ⇒ Android  `hardwareEncodingAvailable=false`，；
+		       `obs_x264`（AutoConfigTestPage.cpp:121  :493），P-1
+		    `!first_run && !has_last_version && !Active()` ， Android
+		   `has_last_version` （AppConfig  global.ini  0 ）⇒  FirstRun ：
+		   ，， exec()  */
 		blog(LOG_INFO, "Android: skipping auto-configuration wizard on first run");
 #else
 		QMetaObject::invokeMethod(this, &OBSBasic::on_autoConfigure_triggered, Qt::QueuedConnection);

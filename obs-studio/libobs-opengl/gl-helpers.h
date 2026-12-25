@@ -43,9 +43,9 @@ static const char *gl_error_to_str(GLenum errorcode)
 			GL_OUT_OF_MEMORY,
 			"GL_OUT_OF_MEMORY",
 		},
-/* 桌面 GL 专有：这两个是桌面调试栈溢出/下溢错误码，OpenGL ES 从未采纳，
- * GLES 头里也就没有。这里直接靠常量本身是否存在来裁剪，别依赖 gl-subsystem.h 的兼容块
- * —— 本文件是被它 *前面* 一行 include 的，兼容块里的宏此时还没生效。 */
+/*  GL /OpenGL ES
+ * GLES  gl-subsystem.h
+ *   **  include  */
 #ifdef GL_STACK_UNDERFLOW
 		{
 			GL_STACK_UNDERFLOW,
@@ -124,11 +124,11 @@ static inline bool gl_bind_buffer(GLenum target, GLuint buffer)
 	return gl_success("glBindBuffer");
 }
 
-/* OpenGL ES 3.0 移除了 glMapBuffer，只留 glMapBufferRange，而后者必须显式给长度。
- * 两个调用点（gs_texture_map / gs_stagesurface_map）都只持有 target + buffer，
- * 结构体里也没存过字节数，所以直接问驱动要 GL_BUFFER_SIZE，比在每个调用点重新推导
- * "按 4 字节对齐后的 width*bpp*height" 更不容易走偏。
- * 访问位（GL_READ_ONLY/GL_WRITE_ONLY）两边拼写一致，调用点只需换函数名。 */
+/* OpenGL ES 3.0  glMapBuffer glMapBufferRange
+ * gs_texture_map / gs_stagesurface_map target + buffer
+ *  GL_BUFFER_SIZE
+ * "4  width*bpp*height"
+ * GL_READ_ONLY/GL_WRITE_ONLY */
 #if defined(__ANDROID__)
 static inline void *gl_map_buffer(GLenum target, GLenum access)
 {
@@ -253,8 +253,8 @@ extern bool gl_init_face(GLenum target, GLenum type, uint32_t num_levels, GLenum
 			 bool swap_rb);
 
 #if defined(__ANDROID__)
-/* 把 4 字节一像素的 R/B 换过来；dst 与 src 相同即原地交换。只有 Android 需要，
- * 理由与实测数据见 gl-subsystem.h 的 convert_gs_upload_format。 */
+/*  4  R/B dst  src  Android
+ *  gl-subsystem.h  convert_gs_upload_format */
 extern void gl_swap_rb_bgra(uint8_t *dst, const uint8_t *src, size_t px_count);
 #endif
 

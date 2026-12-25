@@ -1,10 +1,10 @@
 #!/bin/bash
-# 下载依赖源码包到 deps-android/src/
-# 运行环境：Windows Git Bash（因为 github 只有 Windows 侧代理可达）
+# deps-android/src/
+# Windows Git Bash github  Windows
 #
-#   ./fetch.sh                 下载全部批次
-#   ./fetch.sh core            下载某个批次
-#   ./fetch.sh jansson ffmpeg  下载指定依赖
+# ./fetch.sh
+# ./fetch.sh core
+# ./fetch.sh jansson ffmpeg
 set -uo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -15,7 +15,7 @@ PROXY="${OBS_PROXY:-http://127.0.0.1:7892}"
 SRC="$HERE/src"
 mkdir -p "$SRC"
 
-# 解析参数：批次名 或 依赖名
+
 TARGETS=""
 for a in "$@"; do
   if echo " $DEP_BATCHES " | grep -q " $a "; then
@@ -31,14 +31,14 @@ SKIP=""
 for d in $TARGETS; do
   url=$(dep_url "$d")
   if [ -z "$url" ]; then
-    echo "[SKIP] $d : 未配置下载地址"
+    echo "[SKIP] $d :"
     SKIP="$SKIP $d"; continue
   fi
   ver=$(dep_version "$d")
   fn="$(basename "$url")"
   out="$SRC/${d}-${ver}-${fn}"
   if [ -s "$out" ]; then
-    echo "[CACHE] $d ($ver) 已存在"
+    echo "[CACHE] $d ($ver)"
     continue
   fi
   prox=""
@@ -48,7 +48,7 @@ for d in $TARGETS; do
   echo "[GET ] $d $ver -> $fn"
   # shellcheck disable=SC2086
   if ! curl -fL --retry 3 --retry-delay 2 -C - -sS $prox -o "$out.part" "$url"; then
-    echo "[FAIL] $d 下载失败：$url"
+    echo "[FAIL] $d $url"
     rm -f "$out.part"; FAIL="$FAIL $d"; continue
   fi
   mv "$out.part" "$out"
@@ -56,6 +56,6 @@ for d in $TARGETS; do
 done
 
 echo "=============================="
-echo "完成。失败:${FAIL:- 无}  跳过:${SKIP:- 无}"
+echo ":${FAIL:- }  :${SKIP:- }"
 [ -n "$FAIL" ] && exit 1
 exit 0

@@ -15,9 +15,9 @@ QSize SourceTreeDelegate::sizeHint(const QStyleOptionViewItem &option, const QMo
 
 	QSize hint = item->sizeHint();
 #ifdef __ANDROID__
-	/* 3-4 命中区：源列表一行只有 30 逻辑像素（=30 dp，Android 触摸下限 48）。样式表那条
-	 * QListView::item{min-height} 在这儿没用 —— 本函数返回的就是行高，视图层的话被它盖掉。
-	 * 34i 实测：加了样式表行高还是 30→30。所以在这唯一的出口上夹一刀。 */
+	/* 3-4  30 =30 dpAndroid  48
+	 * QListView::item{min-height}
+	 * 34i  3030 */
 	hint.setHeight(qMax(hint.height(), 48));
 #endif
 	return hint;

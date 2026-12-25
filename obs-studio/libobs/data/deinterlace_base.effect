@@ -18,9 +18,9 @@
 
 #include "color.effect"
 
-/* 与上游的差异：下面浮点运算的除数/减数一律写成 2.0、1.0 而不是 2、1。GLSL ES 3.0 取消了
- * "常量 int 隐式转 float"，Adreno 会把 float4 / 2 拒成 wrong operand types，桌面 GLSL 却容忍。
- * HLSL 与桌面 GLSL 下写成 2.0 语义完全一致；整数运算（texel.y / 2 * 2 一类）保持原样。 */
+/* / 2.01.0  21GLSL ES 3.0
+ * "int  float"Adreno  float4 / 2  wrong operand types GLSL
+ * HLSL  GLSL  2.0 texel.y / 2 * 2  */
 
 uniform float4x4 ViewProj;
 uniform texture2d image;

@@ -48,7 +48,7 @@
 #include <qt-wrappers.hpp>
 
 #ifdef __ANDROID__
-#include "OBSAndroidPath.hpp" // 3-4：openUrl(本地路径) 的 Android 替代
+#include "OBSAndroidPath.hpp" // 3-4openUrl()  Android
 #endif
 
 #include <nlohmann/json.hpp>
@@ -322,7 +322,7 @@ void OBSBasic::on_actionShowLogs_triggered()
 	}
 
 #ifdef __ANDROID__
-	obsAndroidShowLocalPath(this, "打开日志文件夹", QT_UTF8(logDir));
+	obsAndroidShowLocalPath(this, "English text", QT_UTF8(logDir));
 #else
 	QDesktopServices::openUrl(QUrl::fromLocalFile(QT_UTF8(logDir)));
 #endif
@@ -475,7 +475,7 @@ void OBSBasic::on_actionShowSettingsFolder_triggered()
 	const QString userConfigLocation = QString::fromStdString(userConfigPath);
 
 #ifdef __ANDROID__
-	obsAndroidShowLocalPath(this, "打开设置文件夹", userConfigLocation);
+	obsAndroidShowLocalPath(this, "English text", userConfigLocation);
 #else
 	QDesktopServices::openUrl(QUrl::fromLocalFile(userConfigLocation));
 #endif
@@ -488,7 +488,7 @@ void OBSBasic::on_actionShowProfileFolder_triggered()
 		QString currentProfileLocation = QString::fromStdString(currentProfile.path.u8string());
 
 #ifdef __ANDROID__
-		obsAndroidShowLocalPath(this, "打开配置文件文件夹", currentProfileLocation);
+		obsAndroidShowLocalPath(this, "English text", currentProfileLocation);
 #else
 		QDesktopServices::openUrl(QUrl::fromLocalFile(currentProfileLocation));
 #endif

@@ -1,8 +1,8 @@
 #!/bin/bash
-# Build the Android frontend APK on Linux/WSL for arm64-v8a.
+# Build the Android debug frontend APK on Linux/WSL for arm64-v8a.
 #
 # Usage:
-#   bash scripts/build-frontend-apk-wsl.sh           Build, sign, and verify the APK
+#   bash scripts/build-frontend-apk-wsl.sh           Build and archive the debug APK
 #   bash scripts/build-frontend-apk-wsl.sh configure Configure only
 #
 # Toolchain paths may be provided by environment variables or
@@ -64,7 +64,7 @@ cmake -S "$ROOT/obs-studio" -B "$BUILD_DIR" -G Ninja \
   -DANDROID_ABI="$ABI" \
   -DANDROID_PLATFORM="android-$API" \
   -DANDROID_STL=c++_shared \
-  -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+  -DCMAKE_BUILD_TYPE=Debug \
   -DCMAKE_PREFIX_PATH="$ROOT/deps-android/prebuilt/$ABI;$QT/android_arm64_v8a" \
   -DQT_HOST_PATH="$HOST" \
   -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
@@ -125,7 +125,7 @@ echo "=== Running androiddeployqt (log: $LOGDIR/fe-$ABI-apk-wsl.log) ==="
     --output "$FE/android-build" \
     --apk "$FE/android-build/obs-studio.apk" \
     --depfile "$FE/android-build/obs-studio.d" \
-    --builddir "$FE" --release ) > "$LOGDIR/fe-$ABI-apk-wsl.log" 2>&1
+    --builddir "$FE" --debug ) > "$LOGDIR/fe-$ABI-apk-wsl.log" 2>&1
 APK_RC=$?
 echo "=== androiddeployqt exit=$APK_RC ==="
 grep -iE "BUILD FAILED|FAILURE|CANNOT LINK|Exception|error:" "$LOGDIR/fe-$ABI-apk-wsl.log" | head -25
@@ -139,24 +139,10 @@ if [ -f "$APP_LIB" ]; then
   "$RE" --dyn-syms "$APP_LIB" | grep -w "main" || echo "FAIL: main not found in .dynsym"
 fi
 
-# ---- Sign the APK if needed ----
-APK=$(find "$BUILD_DIR" -path "*build/outputs/apk/release/*-unsigned.apk" 2>/dev/null | head -1)
-[ -n "$APK" ] || APK=$(find "$BUILD_DIR" -path "*build/outputs/apk/*.apk" ! -name '*-signed*.apk' 2>/dev/null | head -1)
-[ -n "$APK" ] || { echo "FATAL: No APK was generated"; exit 1; }
-
-APKSIGNER="$SDK/build-tools/36.0.0/apksigner"
-[ -f "$APKSIGNER" ] || APKSIGNER="$SDK/build-tools/34.0.0/apksigner"
-if ! "$APKSIGNER" verify "$APK" >/dev/null 2>&1; then
-  echo "=== Signing $(basename "$APK") ==="
-  SIGNED="$(dirname "$APK")/$(basename "${APK%.apk}")-signed.apk"
-  cp -f "$APK" "$SIGNED"
-  "$APKSIGNER" sign \
-    --ks "$ROOT/android-shell/debug.keystore" \
-    --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android \
-    --out "$SIGNED" "$SIGNED" || { echo "FATAL: apksigner signing failed"; exit 1; }
-  "$APKSIGNER" verify "$SIGNED" || { echo "FATAL: APK signature verification failed"; exit 1; }
-  APK="$SIGNED"
-fi
+# ---- Locate the generated debug APK; signing is not a build requirement ----
+APK=$(find "$BUILD_DIR" -path "*/build/outputs/apk/debug/*.apk" -type f 2>/dev/null | head -1)
+[ -n "$APK" ] || APK=$(find "$BUILD_DIR" -path "*build/outputs/apk/*.apk" -type f 2>/dev/null | head -1)
+[ -n "$APK" ] || { echo "FATAL: No debug APK was generated"; exit 1; }
 
 echo "=== APK ==="
 ls -la "$APK"

@@ -152,14 +152,7 @@ struct obs_android_camera_host {
 	 *  -1="English text" */
 	int (*request_permission)(void *param);
 
-	/** ****  "English text""English text"
-	 *  Android  Activity `onStopped` Camera2
-	 *  `CAMERA_IN_USE`
-	 * "English text"
-	 *
-	 * **/ true**fail-open has_capture_permission
-	 * fail-closed "English text"
-	 * "English text"   */
+	/** Returns whether camera capture is currently allowed. */
 	bool (*capture_allowed)(void *param);
 };
 

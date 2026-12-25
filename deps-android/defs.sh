@@ -72,6 +72,12 @@ build_jansson() {
     -DJANSON_BUILD_DOC=OFF
 }
 
+build_nlohmann_json() {
+  _run_cmake "$(src_dir nlohmann_json)" \
+    -DJSON_BuildTests=OFF \
+    -DJSON_Install=ON
+}
+
 build_libusb() {
   # libusb 1.0.28  CMakeLists.txtCMake  git master autotools
   _autoconf_dep libusb --disable-udev --disable-examples-build

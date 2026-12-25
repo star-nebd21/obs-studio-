@@ -1,10 +1,10 @@
 #!/bin/bash
-# deps-android/src/
-# Windows Git Bash github  Windows
+# Download dependency archives into deps-android/src/.
 #
-# ./fetch.sh
-# ./fetch.sh core
-# ./fetch.sh jansson ffmpeg
+#   ./fetch.sh                 Download all batches
+#   ./fetch.sh core            Download one batch
+#   ./fetch.sh jansson ffmpeg  Download selected dependencies
+# Set OBS_PROXY=direct for a direct connection, or provide a proxy URL.
 set -uo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -41,13 +41,16 @@ for d in $TARGETS; do
     echo "[CACHE] $d ($ver)"
     continue
   fi
-  prox=""
+  prox=()
   case "$url" in
-    *github.com*) prox="-x $PROXY" ;;
+    *github.com*)
+      if [ "$PROXY" != "direct" ] && [ -n "$PROXY" ]; then
+        prox=(--proxy "$PROXY")
+      fi
+      ;;
   esac
   echo "[GET ] $d $ver -> $fn"
-  # shellcheck disable=SC2086
-  if ! curl -fL --retry 3 --retry-delay 2 -C - -sS $prox -o "$out.part" "$url"; then
+  if ! curl -fL --retry 3 --retry-delay 2 -C - -sS "${prox[@]}" -o "$out.part" "$url"; then
     echo "[FAIL] $d $url"
     rm -f "$out.part"; FAIL="$FAIL $d"; continue
   fi
